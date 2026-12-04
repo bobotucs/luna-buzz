@@ -668,7 +668,7 @@ body[data-page="contact"] .hero-right { width: max(340px, calc(560 * var(--u)));
 .field select option { color: #111; }
 .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 0.9rem; }
 .form-foot { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
-.form-note { font-size: 0.72rem; color: var(--faint-color); max-width: 16rem; }
+.form-note { font-size: 0.8rem; color: var(--faint-color); max-width: 16rem; }
 
 /* ===================== Toast ===================== */
 .toast {
