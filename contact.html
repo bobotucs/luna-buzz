@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en" data-flavor="classic">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Contact | Luna Buzz</title>
+    <meta name="description" content="Get in touch with Luna Buzz.">
+    <script>try{var f=localStorage.getItem('lb-flavor');if(['classic','blue','strawberry','grape'].indexOf(f)>-1)document.documentElement.dataset.flavor=f;}catch(e){}</script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700;800;900&family=Inter:wght@400;500;600&family=Manrope:wght@400;500;700&family=Galada&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="assets/css/site.css">
+    <script type="module" src="https://unpkg.com/@google/model-viewer/dist/model-viewer.min.js"></script>
+</head>
+<body data-page="contact">
+    <div id="bubbles-container" aria-hidden="true"></div>
+    <div class="leaves-container" aria-hidden="true">
+        <model-viewer class="leaf" style="--x:15%;--y:10%;--s:60" src="https://api.getlayers.ai/storage/v1/object/public/public/assets/soda-14ff8a788d/leaves.glb" environment-image="neutral" exposure="1.0" interaction-prompt="none" camera-orbit="45deg 75deg 105%"></model-viewer>
+        <model-viewer class="leaf" style="--x:80%;--y:40%;--s:140;opacity:0.4" src="https://api.getlayers.ai/storage/v1/object/public/public/assets/soda-14ff8a788d/leaves.glb" environment-image="neutral" exposure="1.0" interaction-prompt="none" camera-orbit="-30deg 60deg 105%"></model-viewer>
+        <model-viewer class="leaf" style="--x:75%;--y:70%;--s:80" src="https://api.getlayers.ai/storage/v1/object/public/public/assets/soda-14ff8a788d/leaves.glb" environment-image="neutral" exposure="1.0" interaction-prompt="none" camera-orbit="120deg 85deg 105%"></model-viewer>
+        <model-viewer class="leaf" style="--x:20%;--y:85%;--s:120;opacity:0.3" src="https://api.getlayers.ai/storage/v1/object/public/public/assets/soda-14ff8a788d/leaves.glb" environment-image="neutral" exposure="1.0" interaction-prompt="none" camera-orbit="10deg 45deg 105%"></model-viewer>
+    </div>
+    <div class="berries-container-bg" aria-hidden="true">
+        <model-viewer class="berry" style="--x:41%;--y:27%;--s:190;opacity:0.9" environment-image="neutral" exposure="1.0" interaction-prompt="none" camera-orbit="45deg 120deg 105%"></model-viewer>
+        <model-viewer class="berry" style="--x:45%;--y:80%;--s:150;opacity:0.9" environment-image="neutral" exposure="1.0" interaction-prompt="none" camera-orbit="-120deg 45deg 105%"></model-viewer>
+        <model-viewer class="berry" style="--x:90%;--y:16%;--s:130;opacity:0.75" environment-image="neutral" exposure="1.0" interaction-prompt="none" camera-orbit="200deg 90deg 105%"></model-viewer>
+        <model-viewer class="berry" style="--x:96%;--y:60%;--s:160;opacity:0.9" environment-image="neutral" exposure="1.0" interaction-prompt="none" camera-orbit="10deg 20deg 105%"></model-viewer>
+        <model-viewer class="berry" style="--x:64%;--y:92%;--s:120;opacity:0.75" environment-image="neutral" exposure="1.0" interaction-prompt="none" camera-orbit="-45deg 160deg 105%"></model-viewer>
+        <model-viewer class="berry" style="--x:31%;--y:93%;--s:110;opacity:0.75" environment-image="neutral" exposure="1.0" interaction-prompt="none" camera-orbit="80deg 75deg 105%"></model-viewer>
+        <model-viewer class="berry" style="--x:70%;--y:11%;--s:90;opacity:0.75" environment-image="neutral" exposure="1.0" interaction-prompt="none" camera-orbit="-20deg 110deg 105%"></model-viewer>
+        <model-viewer class="berry" style="--x:57%;--y:52%;--s:100;opacity:0.75" environment-image="neutral" exposure="1.0" interaction-prompt="none" camera-orbit="160deg 45deg 105%"></model-viewer>
+        <model-viewer class="berry" style="--x:84%;--y:93%;--s:100;opacity:0.75" environment-image="neutral" exposure="1.0" interaction-prompt="none" camera-orbit="45deg 20deg 105%"></model-viewer>
+    </div>
+    <header class="header">
+        <a class="logo" href="index.html" aria-label="Luna Buzz home" data-keepout>
+            <svg viewBox="0 0 32 32" aria-hidden="true">
+                <defs><radialGradient id="lbMoon" cx="35%" cy="30%" r="80%"><stop offset="0" stop-color="#f4f4f5"/><stop offset=".6" stop-color="#c4c4c8"/><stop offset="1" stop-color="#8a8a90"/></radialGradient></defs>
+                <circle cx="16" cy="16" r="13" fill="url(#lbMoon)"/>
+                <circle cx="11.2" cy="11.6" r="2.7" fill="#a1a1a7"/>
+                <circle cx="19.6" cy="18.6" r="3.5" fill="#a1a1a7"/>
+                <circle cx="12.6" cy="21.4" r="1.7" fill="#a1a1a7"/>
+                <circle cx="20.4" cy="10.4" r="1.3" fill="#a1a1a7"/>
+            </svg>
+            <span>Luna Buzz</span>
+        </a>
+        <nav class="nav glass" aria-label="Main" data-keepout>
+            <a href="index.html" class="nav-item">Home</a>
+            <a href="ingredients.html" class="nav-item">Ingredients</a>
+            <a href="shop.html" class="nav-item">Shop<span class="cart-badge" hidden>0</span></a>
+            <a href="reviews.html" class="nav-item">Reviews</a>
+            <a href="contact.html" class="nav-item nav-contact active" aria-current="page">Contact</a>
+        </nav>
+        <a href="contact.html" class="contact-btn active" aria-current="page" data-keepout>Contact Us</a>
+        <button class="menu-btn" type="button" aria-label="Menu" aria-expanded="false"><span></span></button>
+    </header>
+    <main class="hero">
+        <div class="hero-content">
+            <div class="hero-left">
+                <span class="eyebrow reveal" style="--d:0">Contact</span>
+                <h1 class="main-title reveal" style="--d:1" data-keepout><span class="outline">Say</span><br>Hello</h1>
+                <p class="description reveal" style="--d:2" data-keepout>
+                    Questions, wholesale, collabs or a flavor idea? <br>
+                    Send us a note and a real human will get back to you.
+                </p>
+                <div class="email-card panel reveal" style="--d:3" data-keepout>
+                    <div class="email-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m4 7 8 6 8-6"/></svg></div>
+                    <div>
+                        <small>Email us</small>
+                        <a href="mailto:hello@example.com" data-email>hello@example.com</a>
+                    </div>
+                    <button class="ghost-btn" type="button" id="copy-email">Copy</button>
+                </div>
+                <ul class="contact-facts reveal" style="--d:4" data-keepout>
+                    <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg> We reply within 1–2 business days</li>
+                    <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg> Brewed under the moon in Austin, TX</li>
+                </ul>
+            </div>
+            <div class="hero-right">
+                <form class="contact-form panel reveal" style="--d:2" id="contact-form">
+                    <h2>Send a message</h2>
+                    <p>Fill this in and we’ll open your email app with everything ready to send.</p>
+                    <div class="field-row">
+                        <div class="field"><label for="f-name">Name</label><input id="f-name" name="name" type="text" autocomplete="name" placeholder="Your name" required></div>
+                        <div class="field"><label for="f-email">Email</label><input id="f-email" name="email" type="email" autocomplete="email" placeholder="you@email.com" required></div>
+                    </div>
+                    <div class="field-row">
+                        <div class="field"><label for="f-topic">Topic</label>
+                            <select id="f-topic" name="topic">
+                                <option>General question</option>
+                                <option>Order help</option>
+                                <option>Wholesale</option>
+                                <option>Press</option>
+                                <option>Flavor idea</option>
+                            </select>
+                        </div>
+                        <div class="field"><label for="f-subject">Subject</label><input id="f-subject" name="subject" type="text" placeholder="What’s it about?"></div>
+                    </div>
+                    <div class="field"><label for="f-message">Message</label><textarea id="f-message" name="message" placeholder="Tell us everything…" required></textarea></div>
+                    <div class="form-foot">
+                        <span class="form-note">Opens your email app with the message filled in.</span>
+                        <button class="primary-btn" type="submit">Send message <span class="plus-icon">→</span></button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </main>
+    <div class="toast" role="status" aria-live="polite"></div>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script src="assets/js/data.js"></script>
+    <script src="assets/js/fruit-models.js"></script>
+    <script src="assets/js/can-label.js"></script>
+    <script src="assets/js/site.js"></script>
+    <script src="assets/js/pages.js"></script>
+</body>
+</html>

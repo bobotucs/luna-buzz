@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en" data-flavor="classic">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reviews | Luna Buzz</title>
+    <meta name="description" content="What people are saying about Luna Buzz zero sugar sodas.">
+    <script>try{var f=localStorage.getItem('lb-flavor');if(['classic','blue','strawberry','grape'].indexOf(f)>-1)document.documentElement.dataset.flavor=f;}catch(e){}</script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700;800;900&family=Inter:wght@400;500;600&family=Manrope:wght@400;500;700&family=Galada&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="assets/css/site.css">
+    <script type="module" src="https://unpkg.com/@google/model-viewer/dist/model-viewer.min.js"></script>
+</head>
+<body data-page="reviews">
+    <div id="bubbles-container" aria-hidden="true"></div>
+    <div class="leaves-container" aria-hidden="true">
+        <model-viewer class="leaf" style="--x:15%;--y:10%;--s:60" src="https://api.getlayers.ai/storage/v1/object/public/public/assets/soda-14ff8a788d/leaves.glb" environment-image="neutral" exposure="1.0" interaction-prompt="none" camera-orbit="45deg 75deg 105%"></model-viewer>
+        <model-viewer class="leaf" style="--x:80%;--y:40%;--s:140;opacity:0.4" src="https://api.getlayers.ai/storage/v1/object/public/public/assets/soda-14ff8a788d/leaves.glb" environment-image="neutral" exposure="1.0" interaction-prompt="none" camera-orbit="-30deg 60deg 105%"></model-viewer>
+        <model-viewer class="leaf" style="--x:75%;--y:70%;--s:80" src="https://api.getlayers.ai/storage/v1/object/public/public/assets/soda-14ff8a788d/leaves.glb" environment-image="neutral" exposure="1.0" interaction-prompt="none" camera-orbit="120deg 85deg 105%"></model-viewer>
+        <model-viewer class="leaf" style="--x:20%;--y:85%;--s:120;opacity:0.3" src="https://api.getlayers.ai/storage/v1/object/public/public/assets/soda-14ff8a788d/leaves.glb" environment-image="neutral" exposure="1.0" interaction-prompt="none" camera-orbit="10deg 45deg 105%"></model-viewer>
+    </div>
+    <div class="berries-container-bg" aria-hidden="true">
+        <model-viewer class="berry" style="--x:39%;--y:30%;--s:200;opacity:0.9" environment-image="neutral" exposure="1.0" interaction-prompt="none" camera-orbit="45deg 120deg 105%"></model-viewer>
+        <model-viewer class="berry" style="--x:45%;--y:74%;--s:160;opacity:0.9" environment-image="neutral" exposure="1.0" interaction-prompt="none" camera-orbit="-120deg 45deg 105%"></model-viewer>
+        <model-viewer class="berry" style="--x:62%;--y:18%;--s:150;opacity:0.9" environment-image="neutral" exposure="1.0" interaction-prompt="none" camera-orbit="200deg 90deg 105%"></model-viewer>
+        <model-viewer class="berry" style="--x:81%;--y:46%;--s:220;opacity:0.9" environment-image="neutral" exposure="1.0" interaction-prompt="none" camera-orbit="10deg 20deg 105%"></model-viewer>
+        <model-viewer class="berry" style="--x:60%;--y:82%;--s:180;opacity:0.9" environment-image="neutral" exposure="1.0" interaction-prompt="none" camera-orbit="-45deg 160deg 105%"></model-viewer>
+        <model-viewer class="berry" style="--x:92%;--y:86%;--s:120;opacity:0.75" environment-image="neutral" exposure="1.0" interaction-prompt="none" camera-orbit="80deg 75deg 105%"></model-viewer>
+        <model-viewer class="berry" style="--x:34%;--y:91%;--s:110;opacity:0.75" environment-image="neutral" exposure="1.0" interaction-prompt="none" camera-orbit="-20deg 110deg 105%"></model-viewer>
+        <model-viewer class="berry" style="--x:71%;--y:57%;--s:100;opacity:0.75" environment-image="neutral" exposure="1.0" interaction-prompt="none" camera-orbit="160deg 45deg 105%"></model-viewer>
+        <model-viewer class="berry" style="--x:96%;--y:18%;--s:110;opacity:0.75" environment-image="neutral" exposure="1.0" interaction-prompt="none" camera-orbit="45deg 20deg 105%"></model-viewer>
+    </div>
+    <header class="header">
+        <a class="logo" href="index.html" aria-label="Luna Buzz home" data-keepout>
+            <svg viewBox="0 0 32 32" aria-hidden="true">
+                <defs><radialGradient id="lbMoon" cx="35%" cy="30%" r="80%"><stop offset="0" stop-color="#f4f4f5"/><stop offset=".6" stop-color="#c4c4c8"/><stop offset="1" stop-color="#8a8a90"/></radialGradient></defs>
+                <circle cx="16" cy="16" r="13" fill="url(#lbMoon)"/>
+                <circle cx="11.2" cy="11.6" r="2.7" fill="#a1a1a7"/>
+                <circle cx="19.6" cy="18.6" r="3.5" fill="#a1a1a7"/>
+                <circle cx="12.6" cy="21.4" r="1.7" fill="#a1a1a7"/>
+                <circle cx="20.4" cy="10.4" r="1.3" fill="#a1a1a7"/>
+            </svg>
+            <span>Luna Buzz</span>
+        </a>
+        <nav class="nav glass" aria-label="Main" data-keepout>
+            <a href="index.html" class="nav-item">Home</a>
+            <a href="ingredients.html" class="nav-item">Ingredients</a>
+            <a href="shop.html" class="nav-item">Shop<span class="cart-badge" hidden>0</span></a>
+            <a href="reviews.html" class="nav-item active" aria-current="page">Reviews</a>
+            <a href="contact.html" class="nav-item nav-contact">Contact</a>
+        </nav>
+        <a href="contact.html" class="contact-btn" data-keepout>Contact Us</a>
+        <button class="menu-btn" type="button" aria-label="Menu" aria-expanded="false"><span></span></button>
+    </header>
+    <main class="hero">
+        <div class="hero-content">
+            <div class="hero-left">
+                <span class="eyebrow reveal" style="--d:0">Reviews</span>
+                <h1 class="main-title reveal" style="--d:1" data-keepout><span class="outline">Rave</span><br>Reviews</h1>
+                <div class="rating reveal" style="--d:2" data-keepout>
+                    <div class="rating-score">4.8</div>
+                    <div><div class="stars" aria-label="4.8 out of 5 stars">★★★★★</div><small>from 2,184 reviews · <span id="review-filter">All flavors</span></small></div>
+                </div>
+                <div class="bars reveal" style="--d:3" data-keepout>
+                    <div class="bar"><span>5★</span><i style="--w:84%"></i><span>84%</span></div>
+                    <div class="bar"><span>4★</span><i style="--w:11%"></i><span>11%</span></div>
+                    <div class="bar"><span>3★</span><i style="--w:3%"></i><span>3%</span></div>
+                    <div class="bar"><span>2★</span><i style="--w:1%"></i><span>1%</span></div>
+                    <div class="bar"><span>1★</span><i style="--w:1%"></i><span>1%</span></div>
+                </div>
+                <div class="chips reveal" style="--d:4" data-keepout role="group" aria-label="Filter by flavor">
+                    <button class="chip on" type="button" data-filter="all" aria-pressed="true">All</button>
+                    <button class="chip" type="button" data-filter="classic" aria-pressed="false" style="--dot:#34c77b"><i></i>Diet Classic</button>
+                    <button class="chip" type="button" data-filter="blue" aria-pressed="false" style="--dot:#3b8be0"><i></i>Zero Lime</button>
+                    <button class="chip" type="button" data-filter="strawberry" aria-pressed="false" style="--dot:#f05c7c"><i></i>Zero Strawberry</button>
+                    <button class="chip" type="button" data-filter="grape" aria-pressed="false" style="--dot:#9b6be0"><i></i>Zero Grape</button>
+                </div>
+            </div>
+            <div class="hero-right">
+                <div class="review-wall reveal" style="--d:2" id="review-wall">
+                    <div class="review-col"></div>
+                    <div class="review-col down"></div>
+                </div>
+            </div>
+        </div>
+    </main>
+    <div class="toast" role="status" aria-live="polite"></div>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script src="assets/js/data.js"></script>
+    <script src="assets/js/fruit-models.js"></script>
+    <script src="assets/js/can-label.js"></script>
+    <script src="assets/js/site.js"></script>
+    <script src="assets/js/pages.js"></script>
+</body>
+</html>
