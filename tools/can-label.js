@@ -1,9 +1,9 @@
 /*
- * Luna Buzz — can label generator.
+ * Luna Buzz — can label generator (used by tools/asset-studio.html).
  * Paints the Luna Buzz label (gray moon logo, "Luna / Buzz" wordmark, flavor,
- * nutrition panel) onto the can's texture at runtime with a 2D canvas, so the
- * lines and type stay crisp. Also builds a matching metal/roughness map so the
- * white ink and the moon print matte while the colored can stays metallic.
+ * nutrition panel) onto the can's texture with a 2D canvas, plus a matching
+ * metal/roughness map so the white ink and the moon print matte while the
+ * colored can stays metallic. The studio saves the results to assets/img/.
  *
  * UV facts measured from the can model (deit_soda2.glb):
  *  - texture u (image x) runs down the can: u 0 = neck, u 0.10 = top of the wall, u 0.583 = bottom of the label
@@ -29,8 +29,7 @@
     panel: 'rgb(255,120,0)',
   };
 
-  let basePromise = null, fontPromise = null, mrPromise = null;
-  const colorCache = {};
+  let basePromise = null, fontPromise = null;
 
   function loadBase() {
     if (!basePromise) {
@@ -57,7 +56,6 @@
   }
 
   const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
-  const toURL = (c) => new Promise((res) => c.toBlob((b) => res(URL.createObjectURL(b)), 'image/png'));
 
   function rng(seed) {
     return function () {
@@ -354,7 +352,8 @@
     return c;
   }
 
-  async function buildColor(fid) {
+  // Full-size (2048) and small (1024) label canvases for one flavor.
+  LB.labelCanvases = async function (fid) {
     const [base] = await Promise.all([loadBase(), loadFonts()]);
     const f = LB.FLAVORS[fid];
     const strip = canvas(STRIP_W, STRIP_H);
@@ -364,11 +363,11 @@
     t.fillStyle = f.label.base;
     t.fillRect(0, Math.floor(V_BOT * TEX) - 6, STRIP_H + 3, TEX);
     blit(t, strip);
-    const [color, colorSmall] = await Promise.all([toURL(tex), toURL(shrink(tex, 1024))]);
-    return { color, colorSmall };
-  }
+    return { big: tex, small: shrink(tex, 1024) };
+  };
 
-  async function buildMR() {
+  // Matching metal/roughness map (shared by every flavor).
+  LB.mrCanvases = async function () {
     await loadFonts();
     const strip = canvas(STRIP_W, STRIP_H);
     drawStrip(strip.getContext('2d'), LB.FLAVORS.classic, { mr: true });
@@ -378,30 +377,6 @@
     t.fillStyle = MR.label;
     t.fillRect(0, 0, STRIP_H + 3, TEX);
     blit(t, strip);
-    const [mr, mrSmall] = await Promise.all([toURL(tex), toURL(shrink(tex, 1024))]);
-    return { mr, mrSmall };
-  }
-
-  LB.canTextures = (fid) => colorCache[fid] || (colorCache[fid] = buildColor(fid));
-  LB.canMR = () => mrPromise || (mrPromise = buildMR());
-
-  // Create (once per viewer) the textures for a flavor.
-  function prepare(mv, fid, small) {
-    mv._lbTex = mv._lbTex || {};
-    const key = (small ? 's:' : 'l:') + fid;
-    if (!mv._lbTex[key]) mv._lbTex[key] = LB.canTextures(fid).then((u) => mv.createTexture(small ? u.colorSmall : u.color));
-    if (!mv._lbMR) mv._lbMR = LB.canMR().then((u) => mv.createTexture(small ? u.mrSmall : u.mr));
-    return Promise.all([mv._lbTex[key], mv._lbMR]);
-  }
-  LB.prepareSkin = prepare;
-
-  // Put a flavor's label on a <model-viewer> showing the can.
-  LB.applySkin = async function (mv, fid, small) {
-    mv._lbWant = fid;
-    const [tex, mr] = await prepare(mv, fid, small);
-    if (mv._lbWant !== fid || !mv.model) return;
-    const pbr = mv.model.materials[0].pbrMetallicRoughness;
-    if (pbr.baseColorTexture) pbr.baseColorTexture.setTexture(tex);
-    if (pbr.metallicRoughnessTexture) pbr.metallicRoughnessTexture.setTexture(mr);
+    return { big: tex, small: shrink(tex, 1024) };
   };
 })();

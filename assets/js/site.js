@@ -1,4 +1,9 @@
-/* Luna Buzz — shared behavior: header, bubbles, cart, the 3D scene and the flavor carousel. */
+/*
+ * Luna Buzz — shared behavior.
+ * Page flow ("deck"): Home flavors (4) -> Ingredients -> Shop -> Reviews -> Contact.
+ * Desktop: scroll wheel / arrow keys step through it. Phones: swipe left / right.
+ * Both: the "Next" button under the can does the same.
+ */
 (function () {
   const LB = (window.LB = window.LB || {});
   const $ = (s, r) => (r || document).querySelector(s);
@@ -7,10 +12,16 @@
   LB.$$ = $$;
   const root = document.documentElement;
   const body = document.body;
+  const page = body.dataset.page;
+  const ORDER = LB.FLAVOR_ORDER;
+  const stacked = matchMedia('(max-width: 900px), (max-height: 560px)');
+  const coarse = matchMedia('(pointer: coarse)');
+  const lite = stacked.matches || coarse.matches || (navigator.deviceMemory || 8) <= 4;
+  const IMG = 'assets/img/';
 
-  /* ---------- crisp 3D: render model-viewer at full resolution, supersample on low-density screens ---------- */
+  /* ---------- crisp 3D: full-resolution rendering, supersampled on low-density screens ---------- */
   const dpr = window.devicePixelRatio || 1;
-  root.style.setProperty('--ss', dpr >= 1.75 ? '1' : dpr >= 1.25 ? '1.25' : '1.5');
+  root.style.setProperty('--ss', lite || dpr >= 1.75 ? '1' : dpr >= 1.25 ? '1.25' : '1.5');
   if (window.customElements) {
     customElements.whenDefined('model-viewer').then(() => {
       try { customElements.get('model-viewer').minimumRenderScale = 1; } catch (e) { /* older versions */ }
@@ -62,9 +73,34 @@
   };
   LB.cart.render(false);
 
-  /* ---------- header: mobile menu + smooth page exits ---------- */
+  /* ---------- page navigation with directional transitions ---------- */
+  const DECK = ['home', 'ingredients', 'shop', 'reviews', 'contact'];
+  const DECK_URL = { home: 'index.html', ingredients: 'ingredients.html', shop: 'shop.html', reviews: 'reviews.html', contact: 'contact.html' };
+  const DECK_NAME = { home: 'Home', ingredients: 'Ingredients', shop: 'Shop', reviews: 'Reviews', contact: 'Contact' };
+  let leaving = false;
+  LB.go = function (href, dir) {
+    if (leaving) return true;
+    leaving = true;
+    const d = dir || 'fade';
+    try { sessionStorage.setItem('lb-enter', d); } catch (e) { /* ignore */ }
+    body.classList.add('is-leaving', 'go-' + d);
+    setTimeout(() => { window.location.href = href; }, 320);
+    return true;
+  };
+  window.addEventListener('pageshow', (e) => {
+    if (!e.persisted) return;
+    leaving = false;
+    body.classList.remove('is-leaving', 'go-down', 'go-up', 'go-left', 'go-right', 'go-fade');
+  });
+
   const header = $('.header');
   const menuBtn = $('.menu-btn');
+  LB.isStacked = () => stacked.matches;
+  if (header) {
+    const onScroll = () => header.classList.toggle('is-scrolled', window.scrollY > 8);
+    window.addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
+  }
   if (menuBtn) {
     menuBtn.addEventListener('click', () => {
       const open = header.classList.toggle('open');
@@ -77,11 +113,11 @@
     const href = a.getAttribute('href');
     if (!/^[\w-]+\.html$/.test(href)) return;
     e.preventDefault();
-    if (a.getAttribute('aria-current') === 'page') { header && header.classList.remove('open'); return; }
-    body.classList.add('is-leaving');
-    setTimeout(() => { window.location.href = href; }, 280);
+    if (a.getAttribute('aria-current') === 'page') { if (header) header.classList.remove('open'); return; }
+    const to = DECK.indexOf(Object.keys(DECK_URL).find((k) => DECK_URL[k] === href));
+    const from = DECK.indexOf(page);
+    LB.go(href, to > from ? 'down' : to < from ? 'up' : 'fade');
   });
-  window.addEventListener('pageshow', () => body.classList.remove('is-leaving'));
   document.addEventListener('animationend', (e) => {
     if (e.animationName === 'revealIn') e.target.classList.remove('reveal');
   });
@@ -104,23 +140,42 @@
     bubblesContainer.appendChild(bubble);
     setTimeout(() => bubble.remove(), duration * 1000);
   }
-  setInterval(createBubble, 400);
+  setInterval(createBubble, lite ? 900 : 400);
 
-  /* ---------- the 3D scene: can, floating fruit, leaves ---------- */
+  /* ---------- can label: pre-rendered textures in assets/img (made by tools/asset-studio.html) ---------- */
+  function prepareSkin(mv, fid) {
+    const k = lite ? '-1k' : '';
+    mv._lbTex = mv._lbTex || {};
+    if (!mv._lbTex[fid]) mv._lbTex[fid] = mv.createTexture(`${IMG}label-${fid}${k}.webp`);
+    if (!mv._lbMR) mv._lbMR = mv.createTexture(`${IMG}label-mr${k}.png`);
+    return Promise.all([mv._lbTex[fid], mv._lbMR]);
+  }
+  LB.prepareSkin = prepareSkin;
+  LB.applySkin = async function (mv, fid) {
+    mv._lbWant = fid;
+    const [tex, mr] = await prepareSkin(mv, fid);
+    if (mv._lbWant !== fid || !mv.model) return;
+    const pbr = mv.model.materials[0].pbrMetallicRoughness;
+    if (pbr.baseColorTexture) pbr.baseColorTexture.setTexture(tex);
+    if (pbr.metallicRoughnessTexture) pbr.metallicRoughnessTexture.setTexture(mr);
+  };
+
+  /* ---------- the 3D scene: can (picture first, then live 3D), fruit around it, leaves ---------- */
   function createScene() {
     const mv = $('#product-model');
+    const poster = $('.can-poster');
     const heroCenter = $('.hero-center');
-    const fg = $('.berries-container');
     const bg = $('.berries-container-bg');
     const leavesBox = $('.leaves-container');
     const berries = $$('.berry');
     const leaves = $$('.leaf');
-    const S = { flavor: LB.currentFlavor(), switching: false, spin: 0 };
+    const S = { flavor: LB.currentFlavor(), switching: false, spin: 0, ready3d: false };
     const mouse = { x: 0, y: 0, px: -9999, py: -9999 };
     const cur = { x: 0, y: 0 };
-    const radius = mv ? parseFloat(mv.dataset.radius || '322') : 0;
-    const stacked = matchMedia('(max-width: 900px), (max-height: 560px)');
-    const unit = () => (stacked.matches ? Math.min(innerWidth / 760, innerHeight / 900) : Math.min(innerWidth / 1440, innerHeight / 920));
+    const unit = () => {
+      if (!stacked.matches) return Math.min(innerWidth / 1440, innerHeight / 920);
+      return page === 'home' ? Math.min(innerWidth / 757, (innerHeight - 340) / 922) : Math.min(innerWidth / 760, innerHeight / 1300);
+    };
 
     berries.forEach((b) => {
       b.dataset.rx = 0;
@@ -128,33 +183,47 @@
       b.dataset.angle = Math.random() * 360;
       b.dataset.baseX = 0;
       b.dataset.baseY = 0;
-      b.dataset.op = getComputedStyle(b).opacity;
+      b.dataset.op = parseFloat(b.style.getPropertyValue('--op')) || 1;
     });
-    const firstFruit = LB.fruitSrc(LB.FLAVORS[S.flavor].fruit);
-    berries.forEach((b) => b.setAttribute('src', firstFruit));
 
-    // The can fades in once its Luna Buzz label is on.
+    // Fruit and leaves load after the can so the can gets the bandwidth first.
+    let fruitStarted = false;
+    function startFruit() {
+      if (fruitStarted) return;
+      fruitStarted = true;
+      const src = LB.fruitSrc(LB.FLAVORS[S.flavor].fruit);
+      berries.forEach((b, i) => {
+        b.addEventListener('load', () => b.classList.add('is-live'), { once: true });
+        setTimeout(() => b.setAttribute('src', src), i * 70);
+      });
+      setTimeout(() => leaves.forEach((l) => { if (l.dataset.src) l.setAttribute('src', l.dataset.src); }), 1200);
+    }
     function prewarm() {
-      [LB.MODELS.cherry, LB.MODELS.blueberry].forEach((u) => fetch(u, { mode: 'cors' }).catch(() => {}));
       const idle = window.requestIdleCallback || ((fn) => setTimeout(fn, 250));
       idle(() => { LB.fruitSrc('strawberry'); idle(() => LB.fruitSrc('grape')); });
-      if (mv) {
-        LB.FLAVOR_ORDER.filter((f) => f !== S.flavor)
-          .reduce((p, f) => p.then(() => LB.prepareSkin(mv, f, false)).catch(() => {}), Promise.resolve());
+      ORDER.forEach((f) => { const im = new Image(); im.src = `${IMG}can-${f}.webp`; });
+      if (mv && !lite) {
+        ORDER.filter((f) => f !== S.flavor).reduce((p, f) => p.then(() => prepareSkin(mv, f)).catch(() => {}), Promise.resolve());
       }
     }
     if (mv) {
-      let revealed = false;
-      const reveal = () => { if (!revealed) { revealed = true; if (heroCenter) heroCenter.classList.add('is-ready'); } };
       const onLoad = async () => {
-        try { await LB.applySkin(mv, S.flavor, false); } catch (e) { console.warn('Luna Buzz label failed', e); }
-        requestAnimationFrame(() => requestAnimationFrame(reveal));
+        try {
+          await LB.applySkin(mv, S.flavor);
+          await new Promise((r) => setTimeout(r, 150));
+          S.ready3d = true;
+          heroCenter.classList.add('is-3d');
+        } catch (e) {
+          console.warn('Luna Buzz: keeping the can picture, 3D label did not load', e);
+        }
+        startFruit();
         setTimeout(prewarm, 1200);
       };
       if (mv.loaded) onLoad(); else mv.addEventListener('load', onLoad, { once: true });
-      setTimeout(reveal, 9000);
+      setTimeout(startFruit, 2500);
     } else {
-      setTimeout(prewarm, 1200);
+      startFruit();
+      setTimeout(prewarm, 1500);
     }
 
     window.addEventListener('mousemove', (e) => {
@@ -165,10 +234,32 @@
     }, { passive: true });
     document.addEventListener('mouseleave', () => { mouse.px = -9999; mouse.py = -9999; });
 
+    /* --- fruit hugs the can: slots are in can coordinates (x in half-widths, y in half-heights) --- */
+    function canGeom() {
+      const box = poster || mv;
+      if (!box || !box.offsetWidth) return null;
+      const m = new DOMMatrixReadOnly(getComputedStyle(box).transform);
+      const k = Math.hypot(m.a, m.b);
+      const ang = Math.atan2(m.b, m.a);
+      const size = box.offsetWidth * k;
+      return { cx: box.offsetLeft, cy: box.offsetTop, hw: size * 0.25, hh: size * 0.46, cos: Math.cos(ang), sin: Math.sin(ang) };
+    }
+    function placeSlots() {
+      const g = canGeom();
+      if (!g) return;
+      berries.forEach((b) => {
+        if (!b.dataset.slot) return;
+        const [lx, ly] = b.dataset.slot.split(',').map(Number);
+        const x = lx * g.hw, y = ly * g.hh;
+        b.style.left = (g.cx + x * g.cos - y * g.sin).toFixed(1) + 'px';
+        b.style.top = (g.cy + x * g.sin + y * g.cos).toFixed(1) + 'px';
+      });
+    }
+
     /* --- keep fruit clear of text, cards and panels --- */
     function zones() {
       return $$('[data-keepout]')
-        .filter((el) => el.getClientRects().length)
+        .filter((el) => el.getClientRects().length && getComputedStyle(el).display !== 'contents')
         .map((el) => {
           const r = el.getBoundingClientRect();
           const m = 14, top = parseFloat(el.dataset.keepout) || 0;
@@ -188,17 +279,18 @@
       const bx = box(b, dx, dy);
       let c = 0;
       Z.forEach((z) => { c += overlap(bx, z); });
-      const out = Math.max(0, -bx.l) + Math.max(0, bx.r - innerWidth) + Math.max(0, 60 - bx.t) + Math.max(0, bx.b - innerHeight);
+      const H = bg ? bg.clientHeight : innerHeight;
+      const out = Math.max(0, -bx.l) + Math.max(0, bx.r - innerWidth) + Math.max(0, 56 - bx.t) + Math.max(0, bx.b - H);
       return c + out * (bx.b - bx.t);
     }
     function pick(b, Z, random) {
       const U = unit();
       const tries = [];
       if (random) {
-        for (let i = 0; i < 36; i++) tries.push([(Math.random() - 0.5) * 220 * U, (Math.random() - 0.5) * 220 * U]);
+        for (let i = 0; i < 36; i++) tries.push([(Math.random() - 0.5) * 120 * U, (Math.random() - 0.5) * 120 * U]);
       } else {
         tries.push([0, 0]);
-        for (let r = 24; r <= 336; r += 24) {
+        for (let r = 20; r <= 300; r += 20) {
           for (let a = 0; a < 16; a++) tries.push([Math.cos((a / 16) * Math.PI * 2) * r * U, Math.sin((a / 16) * Math.PI * 2) * r * U]);
         }
       }
@@ -212,6 +304,7 @@
     }
     function settle() {
       if (S.switching) return;
+      placeSlots();
       const Z = zones();
       berries.forEach((b) => {
         const o = pick(b, Z, false);
@@ -219,9 +312,10 @@
         b.dataset.baseY = o.dy;
       });
     }
+    placeSlots();
     let resizeTimer = 0;
-    window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(settle, 220); });
-    (document.fonts ? document.fonts.ready : Promise.resolve()).then(() => setTimeout(settle, 80));
+    window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(settle, 200); });
+    (document.fonts ? document.fonts.ready : Promise.resolve()).then(() => setTimeout(settle, 60));
 
     /* --- per-frame motion: can tilt, parallax, pointer repulsion, floating --- */
     let lastOrbit = '';
@@ -230,11 +324,10 @@
       cur.x += (mouse.x - cur.x) * 0.05;
       cur.y += (mouse.y - cur.y) * 0.05;
 
-      if (mv) {
-        const orbit = `${(cur.x * 40 + S.spin).toFixed(2)}deg ${(90 + cur.y * 20).toFixed(2)}deg ${mv.dataset.radius || radius}%`;
+      if (mv && S.ready3d) {
+        const orbit = `${(cur.x * 40 + S.spin).toFixed(2)}deg ${(90 + cur.y * 20).toFixed(2)}deg 105%`;
         if (orbit !== lastOrbit) { mv.setAttribute('camera-orbit', orbit); lastOrbit = orbit; }
       }
-      if (fg) fg.style.transform = `translate(${cur.x * 60}px, ${cur.y * 60}px)`;
       if (bg) bg.style.transform = `translate(${cur.x * -30}px, ${cur.y * -30}px)`;
       if (leavesBox) leavesBox.style.transform = `translate(${cur.x * -15}px, ${cur.y * -15}px)`;
 
@@ -274,16 +367,13 @@
       leaves.forEach((leaf, i) => {
         const dur = 10 + i * 2;
         const phase = (time + i * 1.2) * ((Math.PI * 2) / dur);
-        const floatY = Math.sin(phase) * 20;
-        const floatX = Math.cos(phase * 0.5) * 15;
-        const floatAngle = Math.sin(phase * 0.3) * 15;
-        leaf.style.transform = `translate(${floatX}px, ${floatY}px) rotate(${floatAngle}deg)`;
+        leaf.style.transform = `translate(${Math.cos(phase * 0.5) * 15}px, ${Math.sin(phase) * 20}px) rotate(${Math.sin(phase * 0.3) * 15}deg)`;
       });
       requestAnimationFrame(animate);
     }
     requestAnimationFrame(animate);
 
-    /* --- flavor switch: background morph, 720° can spin with blur, fruit implode / explode --- */
+    /* --- flavor switch: background morph, 720° can spin with blur, fruit bursts from behind the can --- */
     function switchFlavor(fid, hooks) {
       hooks = hooks || {};
       if (S.switching || fid === S.flavor || !LB.FLAVORS[fid] || !window.gsap) return false;
@@ -296,8 +386,8 @@
       gsap.to(body, { '--bg-inner': f.bg.inner, '--bg-mid': f.bg.mid, '--bg-outer': f.bg.outer, duration: 1.5, ease: 'power2.inOut' });
 
       const peak = () => { root.dataset.flavor = fid; if (hooks.onPeak) hooks.onPeak(fid); };
-      if (mv) {
-        LB.prepareSkin(mv, fid, false).catch(() => {});
+      if (mv && S.ready3d) {
+        prepareSkin(mv, fid).catch(() => {});
         const base = S.spin;
         const spinObj = { val: base, blur: 0 };
         gsap.to(spinObj, {
@@ -308,7 +398,7 @@
           onUpdate: () => { S.spin = spinObj.val; mv.style.filter = `blur(${spinObj.blur}px)`; },
           onComplete: () => {
             peak();
-            LB.applySkin(mv, fid, false).catch(() => {});
+            LB.applySkin(mv, fid).catch(() => {});
             gsap.to(spinObj, {
               val: base + 720,
               blur: 0,
@@ -319,13 +409,23 @@
             });
           },
         });
+      } else if (poster) {
+        // 3D not ready yet: blur-swap the picture instead.
+        gsap.to(poster, {
+          filter: 'blur(14px)', opacity: 0.4, duration: 0.5, ease: 'power2.in',
+          onComplete: () => {
+            peak();
+            gsap.to(poster, { filter: 'blur(0px)', opacity: 1, duration: 0.8, ease: 'power2.out', clearProps: 'filter,opacity' });
+          },
+        });
       } else {
         gsap.delayedCall(0.6, peak);
       }
 
       const Z = zones();
-      let cx = innerWidth / 2, cy = innerHeight / 2;
-      if (mv) { const r = mv.getBoundingClientRect(); cx = r.left + r.width / 2; cy = r.top + r.height / 2; }
+      const g = canGeom();
+      const cx = g ? g.cx : (bg ? bg.clientWidth : innerWidth) / 2;
+      const cy = g ? g.cy : (bg ? bg.clientHeight : innerHeight) / 2;
       const fruitSrc = LB.fruitSrc(f.fruit);
       let completed = 0;
       berries.forEach((berry) => {
@@ -343,7 +443,7 @@
           .to(berry, {
             x: centerX, y: centerY, rotation: startAngle + 45, scale: 0.1, opacity: 0,
             duration: 0.5, ease: 'power2.in',
-            onComplete: () => berry.setAttribute('src', fruitSrc),
+            onComplete: () => { if (fruitStarted) berry.setAttribute('src', fruitSrc); },
           })
           .to(berry, { duration: 0.3 })
           .to(berry, {
@@ -364,54 +464,153 @@
       return true;
     }
 
-    return { switchFlavor, flavor: () => S.flavor, isSwitching: () => S.switching, settle };
+    return { switchFlavor, flavor: () => S.flavor, isSwitching: () => S.switching, settle, ready3d: () => S.ready3d };
   }
   LB.scene = createScene();
 
-  /* ---------- flavor carousel (two cards visible, arrows step through all four) ---------- */
-  LB.initCarousel = function (rootEl, opts) {
-    if (!rootEl) return null;
-    const track = $('.carousel-track', rootEl);
-    const cards = $$('.card', rootEl);
-    const dotsWrap = $('.carousel-dots', rootEl);
+  /* ---------- flavor controls: pager (under the can), cards, next-step button ---------- */
+  const flavorListeners = [];
+  LB.onFlavorUI = (fn) => { flavorListeners.push(fn); fn(LB.scene.flavor()); };
+  LB.requestFlavor = function (fid) {
+    const run = LB.pageSwitch || ((f) => LB.scene.switchFlavor(f));
+    const ok = run(fid);
+    if (ok) flavorListeners.forEach((fn) => fn(fid));
+    return ok;
+  };
+  LB.stepFlavor = function (d) {
+    const i = ORDER.indexOf(LB.scene.flavor());
+    return LB.requestFlavor(ORDER[(i + d + ORDER.length) % ORDER.length]);
+  };
+
+  const pager = $('.pager');
+  if (pager) {
+    const name = $('.pager-name', pager);
+    const dotsWrap = $('.pager-dots', pager);
+    dotsWrap.innerHTML = ORDER.map((f) => `<button type="button" data-flavor="${f}" aria-label="${LB.FLAVORS[f].name}"></button>`).join('');
+    const dots = $$('button', dotsWrap);
+    $$('.pager-arrow', pager).forEach((b) => b.addEventListener('click', () => LB.stepFlavor(Number(b.dataset.dir) || 1)));
+    dots.forEach((d) => d.addEventListener('click', () => LB.requestFlavor(d.dataset.flavor)));
+    LB.onFlavorUI((fid) => {
+      name.textContent = LB.FLAVORS[fid].name;
+      dots.forEach((d) => {
+        const on = d.dataset.flavor === fid;
+        d.classList.toggle('on', on);
+        d.setAttribute('aria-current', on ? 'true' : 'false');
+      });
+    });
+  }
+
+  const carousel = $('.product-carousel');
+  if (carousel) {
+    const track = $('.carousel-track', carousel);
+    const cards = $$('.card', carousel);
     const order = cards.map((c) => c.dataset.flavor);
     let start = 0;
-    if (dotsWrap) dotsWrap.innerHTML = order.map(() => '<span></span>').join('');
-    const dots = dotsWrap ? $$('span', dotsWrap) : [];
     const step = () => (cards[0] ? cards[0].offsetWidth : 0) + (parseFloat(getComputedStyle(track).columnGap) || 0);
     const layout = () => { track.style.transform = `translateX(${-start * step()}px)`; };
-
-    function setActive(fid) {
+    cards.forEach((c) => c.addEventListener('click', () => LB.requestFlavor(c.dataset.flavor)));
+    window.addEventListener('resize', layout);
+    LB.onFlavorUI((fid) => {
       const i = Math.max(0, order.indexOf(fid));
       cards.forEach((c, k) => { c.classList.toggle('active', k === i); c.setAttribute('aria-pressed', String(k === i)); });
-      dots.forEach((d, k) => d.classList.toggle('on', k === i));
       if (i < start) start = i;
       else if (i > start + 1) start = i - 1;
       start = Math.max(0, Math.min(start, Math.max(0, order.length - 2)));
       layout();
+    });
+  }
+
+  /* ---------- the deck: next step = next flavor on Home, then the next page ---------- */
+  function nextName() {
+    if (page === 'home') {
+      const i = ORDER.indexOf(LB.scene.flavor());
+      return i < ORDER.length - 1 ? LB.FLAVORS[ORDER[i + 1]].name : DECK_NAME.ingredients;
     }
-    const request = (fid) => { if (opts.onSelect(fid) !== false) setActive(fid); };
-    cards.forEach((c) => c.addEventListener('click', () => request(c.dataset.flavor)));
-    $$('.nav-arrow', rootEl).forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const at = order.indexOf(LB.scene.flavor());
-        const d = Number(btn.dataset.dir) || 1;
-        request(order[(at + d + order.length) % order.length]);
-      });
-    });
-    window.addEventListener('resize', layout);
-
-    cards.forEach((c) => {
-      const m = $('model-viewer', c);
-      if (!m) return;
-      const go = async () => {
-        try { await LB.applySkin(m, c.dataset.flavor, true); } catch (e) { /* keep default */ }
-        m.classList.add('is-ready');
-      };
-      if (m.loaded) go(); else m.addEventListener('load', go, { once: true });
-    });
-
-    setActive(opts.current);
-    return { setActive };
+    const k = DECK.indexOf(page);
+    return k >= 0 && k < DECK.length - 1 ? DECK_NAME[DECK[k + 1]] : null;
+  }
+  LB.step = function (dir, mode) {
+    const moveDir = (d) => (mode === 'swipe' ? (d > 0 ? 'left' : 'right') : d > 0 ? 'down' : 'up');
+    if (page === 'home') {
+      const i = ORDER.indexOf(LB.scene.flavor());
+      if (dir > 0) return i < ORDER.length - 1 ? LB.requestFlavor(ORDER[i + 1]) : LB.go(DECK_URL.ingredients, moveDir(1));
+      return i > 0 ? LB.requestFlavor(ORDER[i - 1]) : false;
+    }
+    const k = DECK.indexOf(page);
+    if (dir > 0 && k < DECK.length - 1) return LB.go(DECK_URL[DECK[k + 1]], moveDir(1));
+    if (dir < 0 && k > 0) return LB.go(DECK_URL[DECK[k - 1]], moveDir(-1));
+    return false;
   };
+
+  const nextBtn = $('.next-step');
+  if (nextBtn) {
+    const label = $('.next-label', nextBtn);
+    const hint = $('.next-hint', nextBtn);
+    const paintHint = () => { if (hint) hint.textContent = coarse.matches || stacked.matches ? 'Swipe' : 'Scroll'; };
+    paintHint();
+    stacked.addEventListener('change', paintHint);
+    nextBtn.addEventListener('click', () => { if (!LB.scene.isSwitching()) LB.step(1, stacked.matches ? 'swipe' : 'wheel'); });
+    LB.onFlavorUI(() => {
+      const n = nextName();
+      nextBtn.hidden = !n;
+      if (n) {
+        label.textContent = n;
+        nextBtn.setAttribute('aria-label', 'Next: ' + n);
+      }
+    });
+  }
+
+  // Desktop: one wheel gesture = one step. Trackpad inertia is ignored until the gesture pauses.
+  const canScroll = (el, dy) => (dy > 0 ? el.scrollTop + el.clientHeight < el.scrollHeight - 1 : el.scrollTop > 0);
+  let armed = true, lastWheel = 0, wheelAcc = 0, busyUntil = 0;
+  window.addEventListener('wheel', (e) => {
+    if (stacked.matches || e.ctrlKey) return;
+    const inner = e.target.closest && e.target.closest('.ing-panel, textarea, select');
+    if (inner && canScroll(inner, e.deltaY)) return;
+    e.preventDefault();
+    const now = performance.now();
+    if (now - lastWheel > 220) { armed = true; wheelAcc = 0; }
+    lastWheel = now;
+    if (!armed || now < busyUntil || LB.scene.isSwitching()) return;
+    wheelAcc += e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY;
+    if (Math.abs(wheelAcc) < 40) return;
+    const dir = wheelAcc > 0 ? 1 : -1;
+    wheelAcc = 0;
+    if (LB.step(dir, 'wheel')) { armed = false; busyUntil = now + 650; }
+  }, { passive: false });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
+    if (e.target.closest && e.target.closest('input, textarea, select, [contenteditable]')) return;
+    if (e.key === ' ' && e.target.closest && e.target.closest('button, a')) return;
+    let d = 0;
+    if (e.key === 'ArrowDown' || e.key === 'PageDown' || e.key === ' ') d = 1;
+    if (e.key === 'ArrowUp' || e.key === 'PageUp') d = -1;
+    if (d) {
+      if (stacked.matches) return; // small screens scroll normally
+      e.preventDefault();
+      if (!LB.scene.isSwitching()) LB.step(d, 'wheel');
+      return;
+    }
+    if (pager && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) {
+      e.preventDefault();
+      LB.stepFlavor(e.key === 'ArrowRight' ? 1 : -1);
+    }
+  });
+
+  // Phones: swipe left / right.
+  let touch = null;
+  document.addEventListener('touchstart', (e) => {
+    if (e.touches.length !== 1 || (e.target.closest && e.target.closest('input, textarea, select, .pager, .header, [data-noswipe]'))) { touch = null; return; }
+    const t = e.touches[0];
+    touch = { x: t.clientX, y: t.clientY, time: performance.now() };
+  }, { passive: true });
+  document.addEventListener('touchend', (e) => {
+    if (!touch) return;
+    const t = e.changedTouches[0];
+    const dx = t.clientX - touch.x, dy = t.clientY - touch.y, dt = performance.now() - touch.time;
+    touch = null;
+    if (Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(dy) * 1.3 || dt > 900 || LB.scene.isSwitching()) return;
+    LB.step(dx < 0 ? 1 : -1, 'swipe');
+  }, { passive: true });
 })();

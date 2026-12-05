@@ -5,11 +5,10 @@
   const scene = LB.scene;
   const money = (n) => '$' + n.toFixed(2);
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  const carousel = (onSelect) => LB.initCarousel($('.product-carousel'), { current: scene.flavor(), onSelect });
 
   const pages = {
     home() {
-      carousel((fid) => scene.switchFlavor(fid));
+      // Flavor pager, cards, wheel and swipe are wired up in site.js.
     },
 
     ingredients() {
@@ -33,14 +32,14 @@
       }
       render(scene.flavor());
       const swap = [title, tagline, nutri, refs, list];
-      carousel((fid) => scene.switchFlavor(fid, {
+      LB.pageSwitch = (fid) => scene.switchFlavor(fid, {
         onStart: () => gsap.to(swap, { opacity: 0, y: 10, duration: 0.32, stagger: 0.04, ease: 'power2.in' }),
         onPeak: () => {
           render(fid);
           gsap.to(swap, { opacity: 1, y: 0, duration: 0.6, stagger: 0.06, ease: 'power3.out' });
           gsap.from($$('.ing-item', list), { opacity: 0, x: 18, duration: 0.5, stagger: 0.045, ease: 'power3.out', delay: 0.1 });
         },
-      }));
+      });
     },
 
     shop() {
@@ -88,10 +87,10 @@
       render(scene.flavor());
       renderCart(LB.cart.get());
       const swap = [name, desc];
-      carousel((fid) => scene.switchFlavor(fid, {
+      LB.pageSwitch = (fid) => scene.switchFlavor(fid, {
         onStart: () => gsap.to(swap, { opacity: 0, y: 8, duration: 0.3, stagger: 0.04 }),
         onPeak: () => { render(fid); gsap.to(swap, { opacity: 1, y: 0, duration: 0.5, stagger: 0.06, ease: 'power3.out' }); },
-      }));
+      });
     },
 
     reviews() {
@@ -108,11 +107,13 @@
       function fill(filter) {
         current = filter;
         const list = LB.REVIEWS.filter((r) => filter === 'all' || r.flavor === filter);
-        const halves = [list.filter((_, i) => i % 2 === 0), list.filter((_, i) => i % 2 === 1)];
+        let halves = [list.filter((_, i) => i % 2 === 0), list.filter((_, i) => i % 2 === 1)];
         if (!halves[1].length) halves[1] = halves[0];
+        if (LB.isStacked()) halves = [list, []]; // phones: one column
         cols.forEach((col, k) => {
           const html = halves[k].map(card).join('');
           col.innerHTML = html;
+          if (!html) return;
           for (let guard = 0; col.scrollHeight < wall.clientHeight * 1.05 && guard < 8; guard++) col.insertAdjacentHTML('beforeend', html);
           col.insertAdjacentHTML('beforeend', col.innerHTML);
           col.style.setProperty('--dur', Math.max(26, col.scrollHeight / 2 / 26).toFixed(1) + 's');

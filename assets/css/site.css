@@ -18,6 +18,7 @@
     --bg-mid: #044e3b;
     --bg-outer: #011411;
     --glow: rgba(16, 185, 129, 0.1);
+    --can-img: url("../img/can-classic.webp");
 
     /* 1 "design pixel": the layout is drawn at 1440 x 920 and scales with the window */
     --u: min(calc(100vw / 1440), calc(100vh / 920));
@@ -31,9 +32,9 @@
     --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
-html[data-flavor="blue"] { --bg-inner: #0b4f8a; --bg-mid: #04294e; --bg-outer: #010c14; --glow: rgba(59, 130, 246, 0.1); }
-html[data-flavor="strawberry"] { --bg-inner: #a8183f; --bg-mid: #5c0a24; --bg-outer: #18030a; --glow: rgba(251, 113, 133, 0.1); }
-html[data-flavor="grape"] { --bg-inner: #6b2fa0; --bg-mid: #371456; --bg-outer: #0e0418; --glow: rgba(192, 132, 252, 0.1); }
+html[data-flavor="blue"] { --bg-inner: #0b4f8a; --bg-mid: #04294e; --bg-outer: #010c14; --glow: rgba(59, 130, 246, 0.1); --can-img: url("../img/can-blue.webp"); }
+html[data-flavor="strawberry"] { --bg-inner: #a8183f; --bg-mid: #5c0a24; --bg-outer: #18030a; --glow: rgba(251, 113, 133, 0.1); --can-img: url("../img/can-strawberry.webp"); }
+html[data-flavor="grape"] { --bg-inner: #6b2fa0; --bg-mid: #371456; --bg-outer: #0e0418; --glow: rgba(192, 132, 252, 0.1); --can-img: url("../img/can-grape.webp"); }
 
 * { margin: 0; padding: 0; box-sizing: border-box; }
 
@@ -44,8 +45,8 @@ body {
     font-family: var(--font-main);
     overflow: hidden;
     height: 100vh;
-    transition: background 1.2s cubic-bezier(0.4, 0, 0.2, 1);
     -webkit-font-smoothing: antialiased;
+    -webkit-tap-highlight-color: transparent;
 }
 
 a { color: inherit; }
@@ -63,14 +64,13 @@ button { font: inherit; color: inherit; }
 }
 
 /* ===================== 3D scene layers ===================== */
+/* Back to front: leaves, fruit, can. All fruit sits behind the can so the label is never covered. */
 .leaves-container,
-.berries-container,
 .berries-container-bg,
 .can-stage { position: fixed; inset: 0; pointer-events: none; }
-.leaves-container { z-index: -1; transition: transform 0.1s ease-out; }
-.berries-container-bg { z-index: 0; transition: transform 0.1s ease-out; }
+.leaves-container { z-index: -1; transition: transform 0.1s ease-out, opacity 0.3s ease; }
+.berries-container-bg { z-index: 0; transition: transform 0.1s ease-out, opacity 0.3s ease; }
 .can-stage { z-index: 1; }
-.berries-container { z-index: 110; transition: transform 0.1s ease-out; }
 
 model-viewer { --poster-color: transparent; --progress-bar-color: transparent; outline: none; }
 
@@ -84,43 +84,60 @@ model-viewer { --poster-color: transparent; --progress-bar-color: transparent; o
     filter: drop-shadow(0 5px 15px rgba(0, 0, 0, 0.2));
 }
 
+/* left / top are set from JS (fruit hugs the can); --x / --y are the fallback for pages without a can */
 .berry {
+    --fsz: calc(var(--s) * var(--u) * var(--fs, 1));
     position: absolute;
-    left: var(--x);
-    top: var(--y);
-    width: calc(var(--s) * var(--u));
-    height: calc(var(--s) * var(--u));
-    margin-left: calc(var(--s) * var(--u) * -0.5);
-    margin-top: calc(var(--s) * var(--u) * -0.5);
+    left: var(--x, 50%);
+    top: var(--y, 50%);
+    width: var(--fsz);
+    height: var(--fsz);
+    margin-left: calc(var(--fsz) * -0.5);
+    margin-top: calc(var(--fsz) * -0.5);
     pointer-events: none;
+    opacity: 0;
     filter: drop-shadow(0 10px 20px rgba(0, 0, 0, 0.3));
-    transition: transform 0.8s cubic-bezier(0.2, 0.8, 0.2, 1);
+    transition: transform 0.8s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.6s ease;
 }
+.berry.is-live { opacity: var(--op, 1); }
 
 .hero-center {
     position: absolute;
     inset: 0;
-    opacity: 0;
-    transition: opacity 1.5s ease-out;
-    animation: float 6s ease-in-out infinite;
+    animation: centerIn 0.5s ease-out backwards, float 6s ease-in-out infinite;
     background: radial-gradient(circle at center, var(--glow) 0%, transparent 70%);
+    transition: opacity 0.3s ease;
 }
-.hero-center.is-ready { opacity: 1; }
+@keyframes centerIn { from { opacity: 0; } }
 @keyframes float {
     0%, 100% { transform: translateY(0); }
     50% { transform: translateY(-20px); }
 }
 
+/* The picture shows instantly; the live 3D can fades in over it once it is ready. */
+.can-poster,
 .main-product-3d {
     position: absolute;
     left: calc(50% + var(--can-dx, 0) * var(--u));
     top: calc(50% + var(--can-dy, 40) * var(--u));
-    /* square box: the can is framed by its height, so this is 18% larger than the old 80vh box */
+    pointer-events: none;
+}
+.can-poster {
+    width: calc(870 * var(--u));
+    height: calc(870 * var(--u));
+    transform: translate(-50%, -50%) rotate(25deg) scale(var(--can-scale, 1));
+    background: var(--can-img) center / contain no-repeat;
+    transition: opacity 0.6s ease 0.1s;
+}
+.main-product-3d {
     width: calc(870 * var(--u) * var(--ss));
     height: calc(870 * var(--u) * var(--ss));
     transform: translate(-50%, -50%) rotate(25deg) scale(calc(var(--can-scale, 1) / var(--ss)));
-    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.6s ease;
 }
+.hero-center.is-3d .main-product-3d { opacity: 1; }
+.hero-center.is-3d .can-poster { opacity: 0; }
 
 /* ===================== Header ===================== */
 .header {
@@ -133,6 +150,12 @@ model-viewer { --poster-color: transparent; --progress-bar-color: transparent; o
     left: 0;
     width: 100%;
     z-index: 200;
+    transition: background 0.3s ease, padding 0.3s ease;
+}
+.header.is-scrolled {
+    background: rgba(0, 0, 0, 0.34);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
 }
 
 .logo {
@@ -220,6 +243,7 @@ model-viewer { --poster-color: transparent; --progress-bar-color: transparent; o
     border: 1px solid rgba(255, 255, 255, 0.2);
     background: rgba(255, 255, 255, 0.08);
     backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
     cursor: pointer;
     place-items: center;
 }
@@ -274,9 +298,9 @@ model-viewer { --poster-color: transparent; --progress-bar-color: transparent; o
     letter-spacing: normal;
 }
 .outline { color: var(--text-color); }
-.side-title { align-self: flex-end; text-align: right; }
+/* sized so "Refreshingly" always clears the flavor pager centered below the can */
+.side-title { align-self: flex-end; text-align: right; --title-size: clamp(2.6rem, min(calc(112 * var(--u)), calc((50vw - 150px - var(--pad-x) - 28px) / 4.9)), 10rem); }
 .title-sm { --title-size: clamp(3rem, calc(112 * var(--u)), 10rem); }
-
 
 .description {
     color: var(--muted-color);
@@ -301,6 +325,7 @@ model-viewer { --poster-color: transparent; --progress-bar-color: transparent; o
     cursor: pointer;
     width: fit-content;
     text-decoration: none;
+    white-space: nowrap;
     transition: all 0.3s ease;
 }
 .primary-btn:hover { background: rgba(0, 0, 0, 0.7); transform: translateY(-3px); }
@@ -349,16 +374,11 @@ model-viewer { --poster-color: transparent; --progress-bar-color: transparent; o
 .award-title { font-size: 0.7rem; letter-spacing: 0.1em; color: var(--muted-color); }
 .award-subtitle { font-size: 0.85rem; font-weight: 600; }
 
-/* ===================== Flavor carousel ===================== */
-.product-carousel {
-    display: flex;
-    flex-direction: column;
-    gap: clamp(0.9rem, calc(22 * var(--u)), 1.5rem);
-    align-items: flex-end;
-}
+/* ===================== Flavor cards ===================== */
+.product-carousel { display: flex; flex-direction: column; align-items: flex-end; }
 .carousel-viewport {
     width: calc(var(--card-w) * 2 + var(--card-gap));
-    clip-path: inset(-280px -16px -80px -16px);
+    clip-path: inset(-280px -10px -80px -10px);
 }
 .carousel-track {
     display: flex;
@@ -388,17 +408,17 @@ model-viewer { --poster-color: transparent; --progress-bar-color: transparent; o
 .card.active { border-color: #fbcfe8; background: var(--glass-bg); }
 
 .card-can {
+    display: block;
     width: calc(var(--card-w) * 1.2);
     height: calc(var(--card-w) * 1.2);
     margin-top: calc(var(--card-w) * -1.03);
     margin-bottom: calc(var(--card-w) * -0.08);
     pointer-events: none;
-    opacity: 0;
+    user-select: none;
     transform: scale(0.8667);
-    transition: opacity 0.6s ease, transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+    transition: transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
     filter: drop-shadow(0 20px 35px rgba(0, 0, 0, 0.5));
 }
-.card-can.is-ready { opacity: 1; }
 .card:hover .card-can { transform: translateY(-30px) rotate(-12deg) scale(1); }
 
 .card-info {
@@ -411,35 +431,99 @@ model-viewer { --poster-color: transparent; --progress-bar-color: transparent; o
 .card-info span:first-child { font-weight: 600; }
 .card-info span + span { color: var(--muted-color); }
 
-.carousel-nav {
+/* ===================== Deck: flavor pager + next step (centered under the can) ===================== */
+.deck {
+    position: fixed;
+    left: 50%;
+    bottom: var(--col-bottom);
+    transform: translateX(-50%);
+    z-index: 150;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.55rem;
+    pointer-events: none;
+    transition: opacity 0.3s ease;
+    animation: deckIn 0.6s ease 0.35s backwards;
+}
+@keyframes deckIn { from { opacity: 0; } }
+.deck > * { pointer-events: auto; }
+.pager {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    width: calc(var(--card-w) * 2 + var(--card-gap));
+    gap: 0.4rem;
+    padding: 0.35rem;
+    border-radius: 100px;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.14), inset 0 0 0 1px rgba(255, 255, 255, 0.08);
 }
-.carousel-dots { display: flex; gap: 8px; align-items: center; }
-.carousel-dots span {
-    width: 6px;
-    height: 6px;
-    border-radius: 99px;
-    background: rgba(255, 255, 255, 0.3);
-    transition: width 0.35s var(--ease-out), background 0.35s;
-}
-.carousel-dots span.on { width: 22px; background: #fbcfe8; }
-.nav-arrow {
-    background: var(--glass-bg);
-    border: 1px solid var(--glass-border);
-    color: white;
-    width: 36px;
-    height: 36px;
+.pager-arrow {
+    width: 44px;
+    height: 44px;
+    flex: none;
     border-radius: 50%;
+    border: 0;
+    background: #fbcfe8;
+    color: #011d17;
+    display: grid;
+    place-items: center;
     cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    transition: background 0.3s;
+    transition: transform 0.25s var(--ease-out), box-shadow 0.25s;
 }
-.nav-arrow:hover { background: rgba(255, 255, 255, 0.1); }
+.pager-arrow:hover { transform: scale(1.08); box-shadow: 0 6px 18px rgba(251, 207, 232, 0.35); }
+.pager-arrow svg { width: 18px; height: 18px; }
+.pager-mid { width: 9.5rem; display: flex; flex-direction: column; align-items: center; gap: 0.4rem; }
+.pager-name { font: 600 0.9rem/1 var(--font-display); letter-spacing: 0.02em; white-space: nowrap; }
+.pager-dots { display: flex; gap: 2px; }
+.pager-dots button {
+    position: relative;
+    width: 15px;
+    height: 12px;
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+    transition: width 0.35s var(--ease-out);
+}
+.pager-dots button::before {
+    content: '';
+    position: absolute;
+    left: 4px;
+    right: 4px;
+    top: 3px;
+    bottom: 3px;
+    border-radius: 99px;
+    background: rgba(255, 255, 255, 0.35);
+    transition: background 0.35s;
+}
+.pager-dots button.on { width: 28px; }
+.pager-dots button.on::before { background: #fbcfe8; }
+.next-step {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    background: none;
+    border: 0;
+    color: var(--muted-color);
+    font: 500 0.78rem var(--font-main);
+    letter-spacing: 0.03em;
+    cursor: pointer;
+    padding: 0.3rem 0.7rem;
+    border-radius: 99px;
+    transition: color 0.25s, background 0.25s;
+}
+.next-step:hover { color: #fff; background: rgba(255, 255, 255, 0.06); }
+.next-step[hidden] { display: none; }
+.next-hint { text-transform: uppercase; font-size: 0.7rem; letter-spacing: 0.14em; color: var(--faint-color); }
+.next-step svg { width: 14px; height: 14px; animation: nudge 1.8s ease-in-out infinite; }
+@keyframes nudge { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(3px); } }
+.page-next { display: none; }
+/* Reviews: the wall fills the right side, so the next-step sits under the left column */
+body[data-page="reviews"] .deck { left: var(--pad-x); transform: none; align-items: flex-start; }
+body[data-page="reviews"] .next-step { padding-left: 0; }
 
 /* ===================== Glass panels ===================== */
 .panel {
@@ -457,11 +541,17 @@ model-viewer { --poster-color: transparent; --progress-bar-color: transparent; o
     color: var(--muted-color);
 }
 
-/* ===================== Ingredients page ===================== */
-body[data-page="ingredients"] .hero-left { width: max(300px, calc(470 * var(--u))); gap: clamp(0.8rem, calc(22 * var(--u)), 1.4rem); }
+/* ===================== Ingredients + Shop: balanced columns around a smaller can ===================== */
+body[data-page="ingredients"] .hero-left,
+body[data-page="ingredients"] .hero-right,
+body[data-page="shop"] .hero-left,
+body[data-page="shop"] .hero-right { width: max(300px, calc(460 * var(--u))); }
+body[data-page="ingredients"] .hero-left { gap: clamp(0.8rem, calc(22 * var(--u)), 1.4rem); }
 body[data-page="ingredients"] .hero-right { justify-content: flex-start; gap: clamp(1rem, calc(24 * var(--u)), 1.6rem); }
-body[data-page="ingredients"] .main-product-3d,
-body[data-page="shop"] .main-product-3d { --can-scale: 0.8; --can-dy: 60; }
+body[data-page="ingredients"] .can-stage,
+body[data-page="shop"] .can-stage { --can-scale: 0.8; --can-dy: 40; }
+body[data-page="ingredients"] .berries-container-bg,
+body[data-page="shop"] .berries-container-bg { --fs: 0.82; }
 
 .flavor-tagline {
     color: var(--muted-color);
@@ -473,7 +563,7 @@ body[data-page="shop"] .main-product-3d { --can-scale: 0.8; --can-dy: 60; }
 .nutri { padding: 1rem 1.15rem 0.9rem; width: min(100%, 22rem); }
 .nutri-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 0.45rem; }
 .nutri-head h3 { font: 800 1.05rem var(--font-display); letter-spacing: 0.01em; }
-.nutri-head span { font-size: 0.7rem; color: var(--faint-color); }
+.nutri-head span { font-size: 0.72rem; color: var(--faint-color); }
 .nutri-row {
     display: flex;
     justify-content: space-between;
@@ -485,7 +575,7 @@ body[data-page="shop"] .main-product-3d { --can-scale: 0.8; --can-dy: 60; }
 .nutri-row b { font-weight: 600; }
 .nutri-foot { display: flex; flex-direction: column; gap: 0.15rem; font-size: 0.72rem; color: var(--faint-color); margin-top: 0.5rem; }
 
-.refs { font-size: 0.7rem; color: var(--muted-color); line-height: 1.5; max-width: 24rem; display: flex; flex-direction: column; gap: 0.35rem; }
+.refs { font-size: 0.72rem; color: var(--muted-color); line-height: 1.5; max-width: 24rem; display: flex; flex-direction: column; gap: 0.35rem; }
 .refs strong { color: #fff; font-weight: 600; }
 
 .ing-panel {
@@ -524,7 +614,6 @@ body[data-page="shop"] .main-product-3d { --can-scale: 0.8; --can-dy: 60; }
 .ing-note { grid-column: 2 / 4; font-size: 0.74rem; color: var(--muted-color); line-height: 1.4; }
 
 /* ===================== Shop page ===================== */
-body[data-page="shop"] .hero-left { width: max(300px, calc(470 * var(--u))); }
 .shop-panel {
     padding: clamp(0.85rem, calc(20 * var(--u)), 1.25rem) clamp(1rem, calc(22 * var(--u)), 1.35rem);
     width: min(100%, 25rem);
@@ -537,7 +626,7 @@ body[data-page="shop"] .hero-left { width: max(300px, calc(470 * var(--u))); }
 .shop-desc { font-size: 0.78rem; color: var(--muted-color); margin-top: 0.3rem; line-height: 1.45; }
 .shop-price { font: 900 1.9rem/1 var(--font-display); text-align: right; white-space: nowrap; }
 .shop-price small { display: block; margin-top: 0.3rem; font: 500 0.72rem var(--font-main); color: var(--faint-color); }
-.pack-options { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.45rem; }
+.pack-options { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.45rem; }
 .pack {
     padding: 0.55rem 0.2rem;
     border-radius: 14px;
@@ -613,15 +702,15 @@ body[data-page="reviews"] .hero-right { width: max(360px, calc(720 * var(--u)));
     grid-template-columns: 1fr 1fr;
     gap: 1rem;
     overflow: hidden;
-    -webkit-mask-image: linear-gradient(to bottom, transparent, #000 9%, #000 88%, transparent);
-    mask-image: linear-gradient(to bottom, transparent, #000 9%, #000 88%, transparent);
+    -webkit-mask-image: linear-gradient(to bottom, transparent, #000 9%, #000 84%, transparent);
+    mask-image: linear-gradient(to bottom, transparent, #000 9%, #000 84%, transparent);
     text-align: left;
 }
 .review-col { align-self: start; display: flex; flex-direction: column; gap: 1rem; animation: wallUp var(--dur, 40s) linear infinite; will-change: transform; }
 .review-col.down { animation-direction: reverse; }
 .review-wall:hover .review-col { animation-play-state: paused; }
 @keyframes wallUp { from { transform: translateY(0); } to { transform: translateY(calc(-50% - 0.5rem)); } }
-.review-card { padding: 1.1rem 1.2rem; display: flex; flex-direction: column; gap: 0.65rem; border-radius: 20px; }
+.review-card { padding: 1.1rem 1.2rem; display: flex; flex-direction: column; gap: 0.65rem; border-radius: 20px; background: rgba(0, 0, 0, 0.3); }
 .review-card p { font-size: 0.86rem; line-height: 1.55; }
 .review-top { display: flex; justify-content: space-between; align-items: center; font-size: 0.72rem; color: var(--muted-color); }
 .review-meta { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; font-size: 0.72rem; color: var(--muted-color); }
@@ -650,6 +739,8 @@ body[data-page="contact"] .hero-right { width: max(340px, calc(560 * var(--u)));
 .field input,
 .field select,
 .field textarea {
+    width: 100%;
+    min-width: 0;
     font: inherit;
     font-size: 0.9rem;
     color: #fff;
@@ -666,7 +757,7 @@ body[data-page="contact"] .hero-right { width: max(340px, calc(560 * var(--u)));
 .field textarea:focus { border-color: #fbcfe8; background: rgba(0, 0, 0, 0.35); }
 .field ::placeholder { color: rgba(255, 255, 255, 0.4); }
 .field select option { color: #111; }
-.field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 0.9rem; }
+.field-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0.9rem; }
 .form-foot { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
 .form-note { font-size: 0.8rem; color: var(--faint-color); max-width: 16rem; }
 
@@ -690,13 +781,29 @@ body[data-page="contact"] .hero-right { width: max(340px, calc(560 * var(--u)));
 }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
 
-/* ===================== Page enter / leave ===================== */
-.reveal { opacity: 0; transform: translateY(14px); animation: revealIn 0.9s var(--ease-out) forwards; animation-delay: calc(var(--d, 0) * 90ms + 150ms); }
+/* ===================== Page enter / leave (direction follows scroll or swipe) ===================== */
+html.enter-down { --enter-y: 40px; }
+html.enter-up { --enter-y: -40px; }
+html.enter-left { --enter-x: 56px; --enter-y: 0px; }
+html.enter-right { --enter-x: -56px; --enter-y: 0px; }
+.reveal {
+    opacity: 0;
+    transform: translate(var(--enter-x, 0px), var(--enter-y, 14px));
+    animation: revealIn 0.8s var(--ease-out) forwards;
+    animation-delay: calc(var(--d, 0) * 80ms + 80ms);
+}
 @keyframes revealIn { to { opacity: 1; transform: none; } }
 .hero-left, .hero-right { transition: opacity 0.3s ease, transform 0.3s ease; }
 body.is-leaving .hero-left,
-body.is-leaving .hero-right { opacity: 0; transform: translateY(-10px); }
-body.is-leaving .hero-center { opacity: 0; transition-duration: 0.3s; }
+body.is-leaving .hero-right,
+body.is-leaving .deck,
+body.is-leaving .hero-center,
+body.is-leaving .berries-container-bg,
+body.is-leaving .leaves-container { opacity: 0; }
+body.is-leaving.go-down .hero-left, body.is-leaving.go-down .hero-right { transform: translateY(-40px); }
+body.is-leaving.go-up .hero-left, body.is-leaving.go-up .hero-right { transform: translateY(40px); }
+body.is-leaving.go-left .hero-left, body.is-leaving.go-left .hero-right { transform: translateX(-56px); }
+body.is-leaving.go-right .hero-left, body.is-leaving.go-right .hero-right { transform: translateX(56px); }
 
 @keyframes shine {
     from { transform: translateX(-100%) rotate(45deg); }
@@ -707,6 +814,7 @@ body.is-leaving .hero-center { opacity: 0; transition-duration: 0.3s; }
     .reveal { animation-duration: 0.01s; animation-delay: 0s; }
     .review-col { animation: none; }
     .hero-center { animation: none; }
+    .next-step svg { animation: none; }
 }
 
 /* ===================== Responsive ===================== */
@@ -719,16 +827,19 @@ body.is-leaving .hero-center { opacity: 0; transition-duration: 0.3s; }
     .contact-btn { padding: 0.85rem 1.4rem; }
 }
 
-/* Small windows and phones: stack the page and let it scroll. */
+/* ---------- Phones and small windows ---------- */
 @media (max-width: 900px), (max-height: 560px) {
     :root {
-        --u: min(calc(100vw / 760), calc(100vh / 900));
+        --u: min(calc(100vw / 760), calc(100vh / 1300));
         --stage-h: max(380px, calc(880 * var(--u)));
-        --title-size: clamp(3.4rem, 14vw, 6.5rem);
-        --card-w: 118px;
+        --title-size: clamp(3rem, 13vw, 6rem);
         --col-top: 0px;
         --col-bottom: 0px;
     }
+    @supports (height: 100svh) {
+        :root { --u: min(calc(100vw / 760), calc(100svh / 1300)); }
+    }
+    html { overflow-x: hidden; }
     body { overflow-y: auto; overflow-x: hidden; height: auto; min-height: 100vh; }
     .header { padding: 1rem 5%; }
     .nav, .contact-btn { display: none; }
@@ -743,32 +854,112 @@ body.is-leaving .hero-center { opacity: 0; transition-duration: 0.3s; }
         border-radius: 22px;
         padding: 0.5rem;
     }
-    .header.open .nav-item { padding: 0.8rem 1rem; font-size: 0.95rem; }
+    .header.open .nav-item { padding: 0.8rem 1rem; font-size: 0.95rem; color: #fff; }
+    .header.open .nav-item.active { color: #011d17; }
+    .header.open .nav.glass { background: rgba(10, 10, 10, 0.55); }
     .nav-item.nav-contact { display: inline-flex; }
 
-    /* the 3D scene sits in a band at the top of the page and scrolls away with it */
-    html { overflow-x: hidden; }
-    .leaves-container, .berries-container, .berries-container-bg, .can-stage { position: absolute; height: var(--stage-h); bottom: auto; overflow: hidden; }
-    .main-product-3d { --can-dy: 20; }
-    body[data-page="ingredients"] .main-product-3d,
-    body[data-page="shop"] .main-product-3d { --can-scale: 0.85; --can-dy: 20; }
+    /* the scene sits in a band at the top and scrolls away with the page */
+    .leaves-container { display: none; }
+    .berries-container-bg, .can-stage { position: absolute; height: var(--stage-h); bottom: auto; overflow: hidden; }
+    .can-stage { --can-dy: 10; }
+    body[data-page="ingredients"] .can-stage,
+    body[data-page="shop"] .can-stage { --can-scale: 0.86; --can-dy: 0; }
+    body[data-page="ingredients"] .berries-container-bg,
+    body[data-page="shop"] .berries-container-bg { --fs: 0.9; }
 
     .hero { height: auto; padding: 0 5%; }
-    .hero-content { flex-direction: column; height: auto; gap: 2.5rem; padding-top: calc(var(--stage-h) - 2rem); padding-bottom: 3rem; }
+    .hero-content { flex-direction: column; height: auto; gap: 1.75rem; padding-top: var(--stage-h); padding-bottom: 2rem; }
     .hero-left, .hero-right { height: auto; width: 100% !important; max-width: none; padding: 0; }
-    .hero-left { align-items: flex-start; }
-    .hero-right { align-items: center; text-align: center; }
-    .side-title { align-self: center; text-align: center; }
-    .award-badge { margin-top: 0.5rem; }
+    .hero-left { align-items: flex-start; gap: 1.1rem; }
+    .hero-right { align-items: stretch; text-align: left; gap: 1.5rem; }
+    .product-carousel { display: none; }      /* the pager under the can picks flavors on phones */
     .description { max-width: 34rem; }
+    .nutri, .refs, .shop-panel, .email-card { width: 100%; max-width: none; }
     .ing-panel { overflow: visible; }
-    .perks { align-items: center; }
-    .review-wall { height: 75vh; flex: none; }
+    .perks { align-items: flex-start; }
+    .review-wall { height: 70vh; flex: none; grid-template-columns: minmax(0, 1fr); }
+    .review-col.down { display: none; }
+    body[data-page="reviews"] .berry:nth-child(n+6),
+    body[data-page="contact"] .berry:nth-child(n+6) { display: none; }
     .field-row { grid-template-columns: minmax(0, 1fr); }
+    .award-badge { margin-top: 0.25rem; }
 
-    /* text-first pages: no top band, the fruit floats behind */
+    .deck { position: absolute; top: calc(var(--stage-h) - 6.2rem); bottom: auto; }
+    .next-step svg { transform: rotate(-90deg); animation: none; }
+    .page-next {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.6rem;
+        margin: 0 5% 2.5rem;
+        padding: 1rem 1.2rem;
+        border-radius: 99px;
+        background: #fbcfe8;
+        color: #011d17;
+        font: 700 0.95rem var(--font-main);
+        text-decoration: none;
+    }
+    .page-next svg { width: 18px; height: 18px; }
+
+    /* Ingredients: list first, facts after */
+    body[data-page="ingredients"] .hero-left,
+    body[data-page="ingredients"] .hero-right { display: contents; }
+    body[data-page="ingredients"] #flavor-title { order: 1; }
+    body[data-page="ingredients"] #flavor-tagline { order: 2; }
+    body[data-page="ingredients"] .ing-panel { order: 3; }
+    body[data-page="ingredients"] #nutri { order: 4; }
+    body[data-page="ingredients"] #refs { order: 5; display: flex; }
+
+    /* text-first pages: no band, the fruit floats behind */
     body[data-page="reviews"] .hero-content,
-    body[data-page="contact"] .hero-content { padding-top: 6.5rem; }
+    body[data-page="contact"] .hero-content { padding-top: 6rem; }
     body[data-page="reviews"] .berries-container-bg,
     body[data-page="contact"] .berries-container-bg { position: fixed; height: auto; bottom: 0; }
+    body[data-page="reviews"] .deck,
+    body[data-page="contact"] .deck { display: none; }
+
+    /* ---------- Home on a phone: one screen, swipe through flavors ---------- */
+    body[data-page="home"] {
+        /* the can fills the space between the title (top) and the buttons (bottom) */
+        --u: min(calc(100vw / 757), calc((100vh - 340px) / 922));
+        height: 100vh;
+        overflow: hidden;
+        touch-action: pan-x pinch-zoom;
+    }
+    @supports (height: 100svh) {
+        body[data-page="home"] { --u: min(calc(100vw / 757), calc((100svh - 340px) / 922)); height: 100svh; }
+    }
+    body[data-page="home"] .berries-container-bg,
+    body[data-page="home"] .can-stage { position: fixed; inset: 0; height: auto; }
+    body[data-page="home"] .can-stage { --can-dy: -20; }
+    body[data-page="home"] .hero { height: 100%; padding: 0; }
+    body[data-page="home"] .hero-content { display: block; height: 100%; padding: 0; }
+    body[data-page="home"] .hero-left {
+        position: absolute;
+        top: 4.9rem;
+        left: 0;
+        right: 0;
+        align-items: center;
+        text-align: center;
+        gap: 0;
+    }
+    body[data-page="home"] .main-title { --title-size: clamp(2.6rem, 12.5vw, 4.6rem); text-align: center; }
+    body[data-page="home"] .description,
+    body[data-page="home"] .award-badge,
+    body[data-page="home"] .hero-right { display: none; }
+    body[data-page="home"] .cta-group {
+        position: fixed;
+        left: 0;
+        right: 0;
+        width: fit-content;
+        margin: 0 auto;
+        bottom: calc(7.4rem + env(safe-area-inset-bottom));
+    }
+    body[data-page="home"] .deck { position: fixed; top: auto; bottom: calc(1rem + env(safe-area-inset-bottom)); }
+}
+
+@media (max-width: 380px) {
+    .pager-mid { width: 8rem; }
+    .pager-arrow { width: 40px; height: 40px; }
 }

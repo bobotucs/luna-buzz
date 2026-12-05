@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Luna Buzz asset studio</title>
+    <!--
+        Regenerates the files in assets/img/:
+          label-<flavor>.webp / -1k.webp   can label textures (2048 / 1024)
+          label-mr.png / -1k.png           matching metal/roughness map
+          can-<flavor>.webp                hero can picture shown instantly while the 3D loads
+          card-<flavor>.webp               flavor card thumbnails
+        Run: python tools/save_server.py 8766, open http://127.0.0.1:8766/tools/asset-studio.html,
+        then click "Build all" (or call studio.all() from the console).
+    -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700;800&family=Inter:wght@600&family=Galada&display=swap" rel="stylesheet">
+    <script type="module" src="https://unpkg.com/@google/model-viewer@4.4.0/dist/model-viewer.min.js"></script>
+    <style>
+        body { margin: 0; background: #1b1b1f; color: #eee; font: 14px system-ui, sans-serif; }
+        model-viewer { --poster-color: transparent; --progress-bar-color: transparent; display: inline-block; vertical-align: top; }
+        #bar { position: fixed; top: 0; right: 0; padding: 10px; background: #000c; max-width: 420px; }
+        #log { white-space: pre-wrap; margin: 8px 0 0; font-size: 12px; }
+        button { font: inherit; padding: 6px 12px; }
+    </style>
+</head>
+<body>
+    <model-viewer id="hero" src="https://api.getlayers.ai/storage/v1/object/public/public/assets/soda-14ff8a788d/deit_soda2.glb"
+        camera-orbit="0deg 90deg 105%" field-of-view="30deg" exposure="1.5" environment-image="neutral"
+        shadow-intensity="0" interaction-prompt="none" disable-zoom loading="eager"></model-viewer>
+    <model-viewer id="card" src="https://api.getlayers.ai/storage/v1/object/public/public/assets/soda-14ff8a788d/deit_soda2.glb"
+        camera-orbit="-18deg 80deg 105%" field-of-view="24deg" exposure="1.3" environment-image="neutral"
+        shadow-intensity="0" interaction-prompt="none" disable-zoom loading="eager"></model-viewer>
+    <div id="bar"><button id="go" type="button">Build all</button><pre id="log"></pre></div>
+
+    <script src="../assets/js/data.js"></script>
+    <script src="can-label.js"></script>
+    <script>
+        const HERO_PX = 1024, CARD_PX = 512;
+        const hero = document.getElementById('hero'), card = document.getElementById('card');
+        // Render at exact pixel sizes whatever the screen density.
+        [[hero, HERO_PX], [card, CARD_PX]].forEach(([mv, px]) => {
+            mv.style.width = mv.style.height = px / (window.devicePixelRatio || 1) + 'px';
+        });
+        customElements.whenDefined('model-viewer').then(() => { customElements.get('model-viewer').minimumRenderScale = 1; });
+
+        const log = (m) => { document.getElementById('log').textContent += m + '\n'; };
+        const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+        const toBlob = (c, type, q) => new Promise((r) => c.toBlob(r, type, q));
+        const loaded = (mv) => (mv.loaded ? Promise.resolve() : new Promise((r) => mv.addEventListener('load', r, { once: true })));
+        async function save(name, blob) {
+            const res = await fetch('/__save?name=' + encodeURIComponent(name), { method: 'POST', body: blob });
+            if (!res.ok) throw new Error('save failed: ' + name);
+            log(`saved ${name} (${Math.round(blob.size / 1024)} KB)`);
+        }
+
+        async function textures() {
+            for (const fid of LB.FLAVOR_ORDER) {
+                const c = await LB.labelCanvases(fid);
+                await save(`label-${fid}.webp`, await toBlob(c.big, 'image/webp', 0.92));
+                await save(`label-${fid}-1k.webp`, await toBlob(c.small, 'image/webp', 0.92));
+            }
+            const m = await LB.mrCanvases();
+            await save('label-mr.png', await toBlob(m.big, 'image/png'));
+            await save('label-mr-1k.png', await toBlob(m.small, 'image/png'));
+        }
+
+        async function skin(mv, fid, small) {
+            const v = '?v=' + Date.now();
+            const tex = await mv.createTexture(`../assets/img/label-${fid}${small ? '-1k' : ''}.webp${v}`);
+            const mr = await mv.createTexture(`../assets/img/label-mr${small ? '-1k' : ''}.png${v}`);
+            const pbr = mv.model.materials[0].pbrMetallicRoughness;
+            pbr.baseColorTexture.setTexture(tex);
+            pbr.metallicRoughnessTexture.setTexture(mr);
+            await wait(500);
+        }
+
+        async function renders() {
+            await Promise.all([loaded(hero), loaded(card)]);
+            for (const fid of LB.FLAVOR_ORDER) {
+                await skin(hero, fid, false);
+                await save(`can-${fid}.webp`, await hero.toBlob({ mimeType: 'image/webp', qualityArgument: 0.9 }));
+                await skin(card, fid, true);
+                await save(`card-${fid}.webp`, await card.toBlob({ mimeType: 'image/webp', qualityArgument: 0.9 }));
+            }
+        }
+
+        window.studio = {
+            textures,
+            renders,
+            async all() { await textures(); await renders(); log('done'); return 'done'; },
+        };
+        document.getElementById('go').addEventListener('click', () => studio.all().catch((e) => log('ERROR ' + e.message)));
+    </script>
+</body>
+</html>
