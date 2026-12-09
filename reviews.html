@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Reviews | Luna Buzz</title>
-    <meta name="description" content="What people are saying about Luna Buzz zero sugar sodas.">
+    <meta name="description" content="What people are saying about Luna Buzz zero sugar energy drinks.">
     <meta name="theme-color" content="#022b22">
     <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
     <script>try{var h=document.documentElement,f=localStorage.getItem('lb-flavor');if(['classic','blue','strawberry','grape'].indexOf(f)>-1)h.dataset.flavor=f;var d=sessionStorage.getItem('lb-enter');if(d){h.classList.add('enter-'+d);sessionStorage.removeItem('lb-enter');}}catch(e){}</script>
@@ -46,12 +46,15 @@
         <nav class="nav glass" aria-label="Main" data-keepout>
             <a href="index.html" class="nav-item">Home</a>
             <a href="ingredients.html" class="nav-item">Ingredients</a>
-            <a href="shop.html" class="nav-item">Shop<span class="cart-badge" hidden>0</span></a>
+            <a href="shop.html" class="nav-item">Shop</a>
             <a href="reviews.html" class="nav-item active" aria-current="page">Reviews</a>
             <a href="contact.html" class="nav-item nav-contact">Contact</a>
         </nav>
-        <a href="contact.html" class="contact-btn" data-keepout>Contact Us</a>
-        <button class="menu-btn" type="button" aria-label="Menu" aria-expanded="false"><span></span></button>
+        <div class="header-actions" data-keepout>
+            <button class="cart-btn" type="button" aria-label="Open cart"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h2.2l2.3 10.4a1.2 1.2 0 0 0 1.2.9h8.7a1.2 1.2 0 0 0 1.2-.9L20.5 8H6.1"/><circle cx="9.5" cy="19.5" r="1.4"/><circle cx="17" cy="19.5" r="1.4"/></svg><span class="cart-badge" hidden>0</span></button>
+            <a href="contact.html" class="contact-btn">Contact Us</a>
+            <button class="menu-btn" type="button" aria-label="Menu" aria-expanded="false"><span></span></button>
+        </div>
     </header>
     <main class="hero">
         <div class="hero-content">
@@ -59,7 +62,7 @@
                 <h1 class="main-title reveal" style="--d:0" data-keepout><span class="outline">Rave</span><br>Reviews</h1>
                 <div class="rating reveal" style="--d:1" data-keepout>
                     <div class="rating-score">4.8</div>
-                    <div><div class="stars" aria-label="4.8 out of 5 stars">★★★★★</div><small>from 2,184 reviews · <span id="review-filter">All flavors</span></small></div>
+                    <div><div class="stars" aria-label="4.8 out of 5 stars">★★★★★</div><small>from 2,184 reviews</small></div>
                 </div>
                 <div class="bars reveal" style="--d:2" data-keepout>
                     <div class="bar"><span>5★</span><i style="--w:84%"></i><span>84%</span></div>
@@ -68,25 +71,14 @@
                     <div class="bar"><span>2★</span><i style="--w:1%"></i><span>1%</span></div>
                     <div class="bar"><span>1★</span><i style="--w:1%"></i><span>1%</span></div>
                 </div>
-                <div class="chips reveal" style="--d:3" data-keepout role="group" aria-label="Filter by flavor">
-                    <button class="chip on" type="button" data-filter="all" aria-pressed="true">All</button>
-                    <button class="chip" type="button" data-filter="classic" aria-pressed="false" style="--dot:#34c77b"><i></i>Diet Classic</button>
-                    <button class="chip" type="button" data-filter="blue" aria-pressed="false" style="--dot:#3b8be0"><i></i>Zero Lime</button>
-                    <button class="chip" type="button" data-filter="strawberry" aria-pressed="false" style="--dot:#f05c7c"><i></i>Zero Strawberry</button>
-                    <button class="chip" type="button" data-filter="grape" aria-pressed="false" style="--dot:#9b6be0"><i></i>Zero Grape</button>
-                </div>
             </div>
             <div class="hero-right">
-                <div class="review-wall reveal" style="--d:2" id="review-wall" data-keepout>
-                    <div class="review-col"></div>
-                    <div class="review-col down"></div>
+                <div class="review-wall reveal" style="--d:2" id="review-wall" data-keepout tabindex="0" aria-label="Customer reviews">
+                    <div class="review-grid" id="review-grid"></div>
                 </div>
             </div>
         </div>
     </main>
-    <nav class="deck" aria-label="Flavors and sections" data-keepout>
-        <button class="next-step" type="button"><span class="next-hint">Scroll</span><span class="next-label">Contact</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg></button>
-    </nav>
     <a class="page-next" href="contact.html">Next: Contact <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
     <div class="toast" role="status" aria-live="polite"></div>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>

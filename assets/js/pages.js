@@ -3,12 +3,20 @@
   const LB = window.LB;
   const $ = LB.$, $$ = LB.$$;
   const scene = LB.scene;
-  const money = (n) => '$' + n.toFixed(2);
+  const money = LB.money;
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const twoLines = (f) => `<span class="outline">${f.line1}</span><br>${f.line2}`;
 
   const pages = {
     home() {
-      // Flavor pager, cards, wheel and swipe are wired up in site.js.
+      // The big headline bottom-right always names the flavor on screen.
+      const side = $('#side-flavor');
+      const paint = (fid) => { side.innerHTML = twoLines(LB.FLAVORS[fid]); };
+      paint(scene.flavor());
+      LB.pageSwitch = (fid) => scene.switchFlavor(fid, {
+        onStart: () => gsap.to(side, { opacity: 0, y: 12, duration: 0.3, ease: 'power2.in' }),
+        onPeak: () => { paint(fid); gsap.to(side, { opacity: 1, y: 0, duration: 0.6, ease: 'power3.out' }); },
+      });
     },
 
     ingredients() {
@@ -16,13 +24,13 @@
       const list = $('#ing-list'), count = $('#ing-count');
       function render(fid) {
         const f = LB.FLAVORS[fid], d = LB.INGREDIENTS[fid];
-        title.innerHTML = `<span class="outline">${f.line1}</span><br>${f.line2}`;
+        title.innerHTML = twoLines(f);
         tagline.textContent = d.tagline;
         nutri.innerHTML =
           '<div class="nutri-head"><h3>Nutrition Facts</h3><span>per 12 fl oz can</span></div>' +
           d.nutrition.map(([k, v]) => `<div class="nutri-row"><b>${k}</b><span>${v}</span></div>`).join('') +
           `<div class="nutri-foot"><span>Sweetened with ${d.sweeteners}.</span><span>${d.warning}</span></div>`;
-        refs.innerHTML = '<span class="panel-title">Recipe modeled on</span>' +
+        refs.innerHTML = '<span class="panel-title">Formula modeled on</span>' +
           d.refs.map((r) => `<span><strong>${r.name}:</strong> ${r.detail}</span>`).join('');
         list.innerHTML = d.items.map((it, i) =>
           `<div class="ing-item"><span class="ing-num">${String(i + 1).padStart(2, '0')}</span>` +
@@ -44,9 +52,15 @@
 
     shop() {
       const name = $('#shop-name'), desc = $('#shop-desc'), price = $('#shop-price');
-      const packsEl = $('#packs'), qtyOut = $('#qty'), cartLine = $('#cart-line');
-      let pack = LB.PACKS[1];
+      const packsEl = $('#packs'), qtyOut = $('#qty'), cartLine = $('#cart-line'), packView = $('.pack-view');
+      let pack = LB.PACKS[0];
       let qty = 1;
+      // 6-pack and 12-pack show the carrier / box picture in place of the single can.
+      const showPack = (fid) => {
+        document.body.dataset.pack = pack.id;
+        if (pack.id !== '1') packView.src = `assets/img/pack${pack.id}-${fid}.webp`;
+      };
+      LB.PACKS.forEach((p) => { if (p.id !== '1') LB.FLAVOR_ORDER.forEach((f) => { new Image().src = `assets/img/pack${p.id}-${f}.webp`; }); });
       const renderPacks = () => {
         packsEl.innerHTML = LB.PACKS.map((p) =>
           `<button type="button" class="pack${p.id === pack.id ? ' on' : ''}" data-pack="${p.id}" aria-pressed="${p.id === pack.id}">${p.label}<small>${money(p.price)}</small></button>`).join('');
@@ -57,9 +71,9 @@
         qtyOut.textContent = qty;
       };
       const render = (fid) => { const f = LB.FLAVORS[fid]; name.textContent = f.name; desc.textContent = f.blurb; };
-      const renderCart = (c) => {
-        cartLine.innerHTML = c.items
-          ? `<span>Cart: <b>${c.items}</b> item${c.items > 1 ? 's' : ''} · ${money(c.total)}</span><span><button type="button" data-act="checkout">Checkout</button> · <button type="button" data-act="clear">Clear</button></span>`
+      const renderCart = (t) => {
+        cartLine.innerHTML = t.count
+          ? `<span>Cart: <b>${t.count}</b> item${t.count > 1 ? 's' : ''} · ${money(t.total)}</span><button type="button" data-act="open-cart">View cart &amp; checkout</button>`
           : '<span>Your cart is empty</span><span>Free shipping over $30</span>';
       };
       packsEl.addEventListener('click', (e) => {
@@ -68,68 +82,77 @@
         pack = LB.PACKS.find((p) => p.id === b.dataset.pack) || pack;
         renderPacks();
         renderPrice();
+        showPack(scene.flavor());
       });
       $('#qty-minus').addEventListener('click', () => { qty = Math.max(1, qty - 1); renderPrice(); });
       $('#qty-plus').addEventListener('click', () => { qty = Math.min(20, qty + 1); renderPrice(); });
       $('#add-to-cart').addEventListener('click', () => {
         const f = LB.FLAVORS[scene.flavor()];
-        LB.cart.add(qty, pack.price);
-        LB.toast(`Added ${qty} × ${pack.label} of ${f.name}`);
+        LB.cart.add(f.id, pack.id, qty);
+        LB.openCart();   // the drawer sliding in is the confirmation
       });
-      cartLine.addEventListener('click', (e) => {
-        const act = e.target.dataset && e.target.dataset.act;
-        if (act === 'checkout') LB.toast('Checkout is a demo for now');
-        if (act === 'clear') { LB.cart.clear(); LB.toast('Cart cleared'); }
-      });
+      cartLine.addEventListener('click', (e) => { if (e.target.closest('[data-act="open-cart"]')) LB.openCart(); });
       document.addEventListener('lb:cart', (e) => renderCart(e.detail));
       renderPacks();
       renderPrice();
       render(scene.flavor());
-      renderCart(LB.cart.get());
+      showPack(scene.flavor());
+      renderCart(LB.cart.totals(LB.cart.lines()));
       const swap = [name, desc];
       LB.pageSwitch = (fid) => scene.switchFlavor(fid, {
-        onStart: () => gsap.to(swap, { opacity: 0, y: 8, duration: 0.3, stagger: 0.04 }),
-        onPeak: () => { render(fid); gsap.to(swap, { opacity: 1, y: 0, duration: 0.5, stagger: 0.06, ease: 'power3.out' }); },
+        onStart: () => {
+          gsap.to(swap, { opacity: 0, y: 8, duration: 0.3, stagger: 0.04 });
+          if (pack.id !== '1') gsap.to(packView, { opacity: 0, filter: 'blur(10px)', duration: 0.45, ease: 'power2.in' });
+        },
+        onPeak: () => {
+          render(fid);
+          showPack(fid);
+          gsap.to(swap, { opacity: 1, y: 0, duration: 0.5, stagger: 0.06, ease: 'power3.out' });
+          if (pack.id !== '1') gsap.to(packView, { opacity: 1, filter: 'blur(0px)', duration: 0.7, ease: 'power3.out', clearProps: 'opacity,filter' });
+        },
       });
     },
 
     reviews() {
-      const wall = $('#review-wall'), chips = $$('.chip'), label = $('#review-filter');
-      const cols = $$('.review-col', wall);
+      const wall = $('#review-wall'), grid = $('#review-grid');
       const stars = (n) => '★'.repeat(n) + '☆'.repeat(5 - n);
-      const card = (r) => {
+      const card = (r, i) => {
         const f = LB.FLAVORS[r.flavor];
-        return `<article class="review-card panel"><div class="review-top"><span class="stars" aria-label="${r.stars} out of 5 stars">${stars(r.stars)}</span><span>${r.date}</span></div>` +
+        return `<article class="review-card panel" style="--i:${i % 8}"><div class="review-top"><span class="stars" aria-label="${r.stars} out of 5 stars">${stars(r.stars)}</span><span>${r.date}</span></div>` +
           `<p>“${esc(r.text)}”</p><div class="review-meta"><span><b>${esc(r.name)}</b> · ${esc(r.place)}</span>` +
           `<span class="flavor-tag" style="--dot:${f.dot}">${f.name}</span></div></article>`;
       };
-      let current = 'all';
-      function fill(filter) {
-        current = filter;
-        const list = LB.REVIEWS.filter((r) => filter === 'all' || r.flavor === filter);
-        let halves = [list.filter((_, i) => i % 2 === 0), list.filter((_, i) => i % 2 === 1)];
-        if (!halves[1].length) halves[1] = halves[0];
-        if (LB.isStacked()) halves = [list, []]; // phones: one column
-        cols.forEach((col, k) => {
-          const html = halves[k].map(card).join('');
-          col.innerHTML = html;
-          if (!html) return;
-          for (let guard = 0; col.scrollHeight < wall.clientHeight * 1.05 && guard < 8; guard++) col.insertAdjacentHTML('beforeend', html);
-          col.insertAdjacentHTML('beforeend', col.innerHTML);
-          col.style.setProperty('--dur', Math.max(26, col.scrollHeight / 2 / 26).toFixed(1) + 's');
-        });
-        if (label) label.textContent = filter === 'all' ? 'All flavors' : LB.FLAVORS[filter].name;
-      }
-      fill('all');
-      chips.forEach((chip) => chip.addEventListener('click', () => {
-        const fid = chip.dataset.filter;
-        if (scene.isSwitching() || fid === current) return;
-        chips.forEach((c) => { c.classList.toggle('on', c === chip); c.setAttribute('aria-pressed', String(c === chip)); });
-        gsap.to(wall, { opacity: 0, duration: 0.25, onComplete: () => { fill(fid); gsap.to(wall, { opacity: 1, duration: 0.45 }); } });
-        if (fid !== 'all') scene.switchFlavor(fid);
-      }));
-      let t = 0;
-      window.addEventListener('resize', () => { clearTimeout(t); t = setTimeout(() => fill(current), 250); });
+      // Two copies of every review so the wall can scroll forever in both directions.
+      const once = LB.REVIEWS.map(card).join('');
+      grid.innerHTML = once + once;
+      const half = () => grid.scrollHeight / 2;
+      let paused = false, slow = false, resumeAt = 0, last = performance.now();
+      const pauseFor = (ms) => { resumeAt = Math.max(resumeAt, performance.now() + ms); };
+      wall.addEventListener('mouseenter', () => { slow = true; });   // easier to read, still moving
+      wall.addEventListener('mouseleave', () => { slow = false; });
+      wall.addEventListener('wheel', () => pauseFor(2500), { passive: true });
+      wall.addEventListener('touchstart', () => pauseFor(4000), { passive: true });
+      wall.addEventListener('focusin', () => { paused = true; });
+      wall.addEventListener('focusout', () => { paused = false; });
+      wall.addEventListener('scroll', () => {
+        const h = half();
+        if (wall.scrollTop >= h) wall.scrollTop -= h;
+        else if (wall.scrollTop <= 0) wall.scrollTop += h;
+      }, { passive: true });
+      wall.scrollTop = 1;
+      let carry = 0;
+      const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+      const tick = (now) => {
+        const dt = Math.min(64, now - last);
+        last = now;
+        if (!paused && now > resumeAt) {
+          // about 30 px a second (12 on hover); a slow 8 px drift when the device asks for reduced motion
+          carry += dt * (reduced.matches ? 0.008 : slow ? 0.012 : 0.03);
+          if (carry >= 1) { const px = Math.floor(carry); carry -= px; wall.scrollTop += px; }
+        }
+        requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
     },
 
     contact() {

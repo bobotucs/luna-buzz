@@ -9,6 +9,7 @@
           label-mr.png / -1k.png           matching metal/roughness map
           can-<flavor>.webp                hero can picture shown instantly while the 3D loads
           card-<flavor>.webp               flavor card thumbnails
+          pack6- / pack12-<flavor>.webp    6-pack carrier and 12-pack box shown on the Shop page
         Run: python tools/save_server.py 8766, open http://127.0.0.1:8766/tools/asset-studio.html,
         then click "Build all" (or call studio.all() from the console).
     -->
@@ -72,7 +73,7 @@
             const pbr = mv.model.materials[0].pbrMetallicRoughness;
             pbr.baseColorTexture.setTexture(tex);
             pbr.metallicRoughnessTexture.setTexture(mr);
-            await wait(500);
+            await wait(1800);
         }
 
         async function renders() {
@@ -85,10 +86,91 @@
             }
         }
 
+        /* ---------- 6-pack carrier and 12-pack box, composed from the card can renders ---------- */
+        const loadImg = (src) => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src + '?v=' + Date.now(); });
+        function canSprite(img) {
+            const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
+            const x = c.getContext('2d'); x.drawImage(img, 0, 0);
+            const d = x.getImageData(0, 0, c.width, c.height).data;
+            let l = c.width, r = 0, t = c.height, b = 0;
+            for (let yy = 0; yy < c.height; yy++) for (let xx = 0; xx < c.width; xx++) {
+                if (d[(yy * c.width + xx) * 4 + 3] > 20) { if (xx < l) l = xx; if (xx > r) r = xx; if (yy < t) t = yy; if (yy > b) b = yy; }
+            }
+            const out = document.createElement('canvas'); out.width = r - l + 1; out.height = b - t + 1;
+            out.getContext('2d').drawImage(c, l, t, out.width, out.height, 0, 0, out.width, out.height);
+            return out;
+        }
+        function rrect(x, X, Y, w, h, rad) { x.beginPath(); x.moveTo(X + rad, Y); x.arcTo(X + w, Y, X + w, Y + h, rad); x.arcTo(X + w, Y + h, X, Y + h, rad); x.arcTo(X, Y + h, X, Y, rad); x.arcTo(X, Y, X + w, Y, rad); x.closePath(); }
+        function moonMark(x, cx, cy, R) {
+            const g = x.createRadialGradient(cx - R * .35, cy - R * .4, R * .1, cx, cy, R);
+            g.addColorStop(0, '#f2f2f3'); g.addColorStop(.6, '#c4c4c8'); g.addColorStop(1, '#8b8b91');
+            x.fillStyle = g; x.beginPath(); x.arc(cx, cy, R, 0, Math.PI * 2); x.fill();
+            x.fillStyle = 'rgba(110,110,118,.55)';
+            [[-.4, -.35, .2], [.3, .2, .26], [-.15, .45, .13]].forEach(([dx, dy, s]) => { x.beginPath(); x.arc(cx + dx * R, cy + dy * R, s * R, 0, Math.PI * 2); x.fill(); });
+            x.strokeStyle = 'rgba(255,255,255,.9)'; x.lineWidth = R * .08; x.beginPath(); x.arc(cx, cy, R * 1.12, 0, Math.PI * 2); x.stroke();
+        }
+        function packText(x, f, cx, top, big, line) {
+            x.fillStyle = '#fff'; x.textAlign = 'center';
+            x.font = `400 ${big}px Galada`; x.fillText('Luna Buzz', cx, top);
+            x.font = `700 ${Math.round(big * .3)}px Outfit`; x.fillText(f.name.toUpperCase(), cx, top + big * .48);
+            x.font = `600 ${Math.round(big * .19)}px Outfit`; x.fillStyle = 'rgba(255,255,255,.85)'; x.fillText(line, cx, top + big * .8);
+        }
+        function sixPack(f, can) {
+            const c = document.createElement('canvas'); c.width = c.height = 1024; const x = c.getContext('2d');
+            const h = 470, w = can.width * h / can.height, gap = w * .9, cx = 512, base = 900;
+            const xs = [cx - gap, cx, cx + gap];
+            x.filter = 'brightness(.72)';
+            xs.forEach((X) => x.drawImage(can, X - w / 2, base - 64 - h, w, h));
+            x.filter = 'none';
+            xs.forEach((X) => x.drawImage(can, X - w / 2, base - h, w, h));
+            const L = xs[0] - w / 2 - 16, R = xs[2] + w / 2 + 16, sh = h * .46, top = base - sh;
+            x.shadowColor = 'rgba(0,0,0,.35)'; x.shadowBlur = 24; x.shadowOffsetY = -6;
+            const g = x.createLinearGradient(L, 0, R, 0);
+            g.addColorStop(0, f.label.deep); g.addColorStop(.5, f.label.base); g.addColorStop(1, f.label.deep);
+            x.fillStyle = g; rrect(x, L, top, R - L, sh + 18, 26); x.fill();
+            x.shadowColor = 'transparent';
+            x.fillStyle = 'rgba(255,255,255,.12)'; x.fillRect(L + 10, top + 12, R - L - 20, 6);
+            moonMark(x, L + 92, top + sh / 2 + 6, 46);
+            packText(x, f, (L + 150 + R) / 2, top + sh * .42, 92, '6 CANS  •  ZERO SUGAR  •  200 MG CAFFEINE');
+            return c;
+        }
+        function twelvePack(f, can, hero) {
+            const c = document.createElement('canvas'); c.width = c.height = 1024; const x = c.getContext('2d');
+            const X0 = 110, X1 = 820, Y0 = 420, Y1 = 900, dx = 90, dy = -80;
+            const shade = (col, a) => { x.fillStyle = col; x.fill(); x.fillStyle = `rgba(0,0,0,${a})`; x.fill(); };
+            x.beginPath(); x.moveTo(X0, Y0); x.lineTo(X1, Y0); x.lineTo(X1 + dx, Y0 + dy); x.lineTo(X0 + dx, Y0 + dy); x.closePath(); shade(f.label.light, 0);
+            x.beginPath(); x.moveTo(X1, Y0); x.lineTo(X1 + dx, Y0 + dy); x.lineTo(X1 + dx, Y1 + dy); x.lineTo(X1, Y1); x.closePath(); shade(f.label.deep, .2);
+            const g = x.createLinearGradient(0, Y0, 0, Y1); g.addColorStop(0, f.label.base); g.addColorStop(1, f.label.deep);
+            x.fillStyle = g; x.fillRect(X0, Y0, X1 - X0, Y1 - Y0);
+            x.strokeStyle = 'rgba(255,255,255,.35)'; x.setLineDash([10, 9]); x.lineWidth = 3;
+            x.beginPath(); x.moveTo(X1 + 18, Y0 + 40); x.lineTo(X1 + dx - 18, Y0 + dy + 40); x.lineTo(X1 + dx - 18, Y0 + dy + 190); x.lineTo(X1 + 18, Y0 + 190); x.closePath(); x.stroke(); x.setLineDash([]);
+            const hh = 330, hw = hero.width * hh / hero.height;
+            x.save(); x.beginPath(); x.rect(X0, Y0, X1 - X0, Y1 - Y0); x.clip();
+            x.drawImage(hero, X1 - hw - 24, Y0 + 70, hw, hh); x.restore();
+            moonMark(x, X0 + 80, Y0 + 80, 40);
+            x.textAlign = 'left'; x.fillStyle = '#fff';
+            x.font = '400 112px Galada'; x.fillText('Luna Buzz', X0 + 40, Y0 + 250);
+            x.font = '700 38px Outfit'; x.fillText(f.name.toUpperCase(), X0 + 46, Y0 + 312);
+            x.font = '600 22px Outfit'; x.fillStyle = 'rgba(255,255,255,.85)'; x.fillText('12 CANS  •  12 FL OZ EACH', X0 + 46, Y0 + 356);
+            x.fillText('ZERO SUGAR  •  200 MG CAFFEINE', X0 + 46, Y0 + 390);
+            x.font = '800 40px Outfit'; x.fillStyle = '#fbcfe8'; x.fillText('12', X0 + 46, Y1 - 30);
+            return c;
+        }
+        async function packs() {
+            for (const fid of LB.FLAVOR_ORDER) {
+                const f = LB.FLAVORS[fid];
+                const can = canSprite(await loadImg(`../assets/img/card-${fid}.webp`));
+                const hero = canSprite(await loadImg(`../assets/img/card-${fid}.webp`));
+                await save(`pack6-${fid}.webp`, await toBlob(sixPack(f, can), 'image/webp', 0.9));
+                await save(`pack12-${fid}.webp`, await toBlob(twelvePack(f, can, hero), 'image/webp', 0.9));
+            }
+        }
+
         window.studio = {
             textures,
             renders,
-            async all() { await textures(); await renders(); log('done'); return 'done'; },
+            packs,
+            async all() { await textures(); await renders(); await packs(); log('done'); return 'done'; },
         };
         document.getElementById('go').addEventListener('click', () => studio.all().catch((e) => log('ERROR ' + e.message)));
     </script>

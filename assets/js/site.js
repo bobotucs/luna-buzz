@@ -43,34 +43,156 @@
     toastTimer = setTimeout(() => t.classList.remove('show'), 2600);
   };
 
-  /* ---------- cart (demo, stored locally) ---------- */
-  const CART_KEY = 'lb-cart';
+  /* ---------- cart: line items stored locally, slide-in drawer, demo checkout ---------- */
+  const CART_KEY = 'lb-cart-v2';
+  const money = (n) => '$' + n.toFixed(2);
+  LB.money = money;
+  const packOf = (id) => LB.PACKS.find((p) => p.id === id) || LB.PACKS[0];
   LB.cart = {
-    get() {
-      try { return JSON.parse(localStorage.getItem(CART_KEY)) || { items: 0, total: 0 }; } catch (e) { return { items: 0, total: 0 }; }
+    lines() {
+      try { const v = JSON.parse(localStorage.getItem(CART_KEY)); return Array.isArray(v) ? v.filter((l) => LB.FLAVORS[l.fid] && l.qty > 0) : []; } catch (e) { return []; }
     },
-    set(c) {
-      try { localStorage.setItem(CART_KEY, JSON.stringify(c)); } catch (e) { /* ignore */ }
+    save(lines) {
+      try { localStorage.setItem(CART_KEY, JSON.stringify(lines)); } catch (e) { /* ignore */ }
       LB.cart.render(true);
     },
-    add(qty, price) {
-      const c = LB.cart.get();
-      c.items += qty;
-      c.total = Math.round((c.total + qty * price) * 100) / 100;
-      LB.cart.set(c);
-      return c;
+    add(fid, packId, qty) {
+      const lines = LB.cart.lines();
+      const hit = lines.find((l) => l.fid === fid && l.pack === packId);
+      if (hit) hit.qty = Math.min(99, hit.qty + qty); else lines.push({ fid, pack: packId, qty });
+      LB.cart.save(lines);
     },
-    clear() { LB.cart.set({ items: 0, total: 0 }); },
+    setQty(i, qty) {
+      const lines = LB.cart.lines();
+      if (!lines[i]) return;
+      if (qty <= 0) lines.splice(i, 1); else lines[i].qty = Math.min(99, qty);
+      LB.cart.save(lines);
+    },
+    clear() { LB.cart.save([]); },
+    totals(lines) {
+      const sub = Math.round(lines.reduce((s, l) => s + packOf(l.pack).price * l.qty, 0) * 100) / 100;
+      const ship = sub === 0 || sub >= 30 ? 0 : 4.99;
+      return { count: lines.reduce((s, l) => s + l.qty, 0), sub, ship, total: Math.round((sub + ship) * 100) / 100 };
+    },
     render(bump) {
-      const c = LB.cart.get();
+      const lines = LB.cart.lines();
+      const t = LB.cart.totals(lines);
       $$('.cart-badge').forEach((b) => {
-        b.hidden = !c.items;
-        b.textContent = c.items;
-        if (bump && c.items) { b.classList.remove('bump'); void b.offsetWidth; b.classList.add('bump'); }
+        b.hidden = !t.count;
+        b.textContent = t.count;
+        if (bump && t.count) { b.classList.remove('bump'); void b.offsetWidth; b.classList.add('bump'); }
       });
-      document.dispatchEvent(new CustomEvent('lb:cart', { detail: c }));
+      document.dispatchEvent(new CustomEvent('lb:cart', { detail: t }));
+      if (drawer) paintDrawer();
     },
   };
+
+  let drawer = null, view = 'cart';
+  function buildDrawer() {
+    drawer = document.createElement('aside');
+    drawer.className = 'cart-drawer';
+    drawer.setAttribute('aria-hidden', 'true');
+    drawer.innerHTML = '<div class="cart-scrim"></div><div class="cart-panel" role="dialog" aria-modal="true" aria-label="Your cart">' +
+      '<div class="cart-head"><h2>Your cart</h2><button class="cart-close" type="button" aria-label="Close cart">✕</button></div>' +
+      '<div class="cart-body"></div><div class="cart-foot"></div></div>';
+    document.body.appendChild(drawer);
+    $('.cart-scrim', drawer).addEventListener('click', LB.closeCart);
+    $('.cart-close', drawer).addEventListener('click', LB.closeCart);
+    drawer.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-act]');
+      if (!b) return;
+      const i = Number(b.dataset.i), lines = LB.cart.lines();
+      const act = b.dataset.act;
+      if (act === 'inc') LB.cart.setQty(i, lines[i].qty + 1);
+      if (act === 'dec') LB.cart.setQty(i, lines[i].qty - 1);
+      if (act === 'remove') LB.cart.setQty(i, 0);
+      if (act === 'checkout') { view = 'checkout'; paintDrawer(); }
+      if (act === 'back') { view = 'cart'; paintDrawer(); }
+      if (act === 'shop') { LB.closeCart(); if (page !== 'shop') LB.go('shop.html', 'down'); }
+      if (act === 'done') { view = 'cart'; LB.closeCart(); }
+    });
+    drawer.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const form = e.target;
+      if (!form.checkValidity()) { form.reportValidity(); return; }
+      const t = LB.cart.totals(LB.cart.lines());
+      const order = 'LB-' + Math.random().toString(36).slice(2, 8).toUpperCase();
+      const name = (new FormData(form).get('name') || '').toString().split(' ')[0];
+      view = 'done';
+      drawer._done = { order, name, total: t.total, email: new FormData(form).get('email') };
+      LB.cart.clear();
+    });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && drawer.classList.contains('open')) LB.closeCart(); });
+  }
+  function paintDrawer() {
+    const body = $('.cart-body', drawer), foot = $('.cart-foot', drawer), head = $('.cart-head h2', drawer);
+    const lines = LB.cart.lines(), t = LB.cart.totals(lines);
+    if (view === 'done' && drawer._done) {
+      const d = drawer._done;
+      head.textContent = 'Order placed';
+      body.innerHTML = `<div class="order-done"><div class="tick">✓</div><h3>Thanks${d.name ? ', ' + d.name.replace(/[<>&"]/g, '') : ''}!</h3>` +
+        `<p>Order <b>${d.order}</b> for ${money(d.total)} is confirmed. This is a demo store, so nothing was charged and nothing will ship.</p></div>`;
+      foot.innerHTML = '<button class="primary-btn" type="button" data-act="done">Keep browsing <span class="plus-icon">→</span></button>';
+      return;
+    }
+    if (!lines.length) view = 'cart';
+    if (view === 'checkout') {
+      head.textContent = 'Checkout';
+      body.innerHTML = `<form class="checkout-form" id="checkout-form" novalidate>
+          <button class="back-link" type="button" data-act="back">← Back to cart</button>
+          <h3>Contact</h3>
+          <div class="field"><label for="co-name">Full name</label><input id="co-name" name="name" autocomplete="name" required></div>
+          <div class="field"><label for="co-email">Email</label><input id="co-email" name="email" type="email" autocomplete="email" required></div>
+          <h3>Shipping address</h3>
+          <div class="field"><label for="co-addr">Street address</label><input id="co-addr" name="address" autocomplete="street-address" required></div>
+          <div class="field-row">
+            <div class="field"><label for="co-city">City</label><input id="co-city" name="city" autocomplete="address-level2" required></div>
+            <div class="field"><label for="co-zip">ZIP</label><input id="co-zip" name="zip" autocomplete="postal-code" inputmode="numeric" pattern="[0-9]{5}" required></div>
+          </div>
+          <h3>Payment</h3>
+          <p class="demo-pay">Demo store: no card is needed and nothing is charged.</p>
+        </form>`;
+      foot.innerHTML = `<div class="sum-row"><span>Subtotal</span><span>${money(t.sub)}</span></div>` +
+        `<div class="sum-row"><span>Shipping</span><span>${t.ship ? money(t.ship) : 'Free'}</span></div>` +
+        `<div class="sum-row total"><span>Total</span><span>${money(t.total)}</span></div>` +
+        `<button class="primary-btn" type="submit" form="checkout-form">Place order <span class="plus-icon">→</span></button>`;
+      return;
+    }
+    head.textContent = 'Your cart';
+    if (!lines.length) {
+      body.innerHTML = '<div class="cart-empty"><p>Your cart is empty.</p><button class="ghost-btn" type="button" data-act="shop">Shop flavors</button></div>';
+      foot.innerHTML = '';
+      return;
+    }
+    body.innerHTML = lines.map((l, i) => {
+      const f = LB.FLAVORS[l.fid], p = packOf(l.pack);
+      return `<div class="cart-line-item"><img src="${IMG}card-${l.fid}.webp" alt="">` +
+        `<div><h3>${f.name}</h3><small>${p.label} · ${money(p.price)}</small>` +
+        `<div class="line-controls"><button type="button" data-act="dec" data-i="${i}" aria-label="One less">−</button><span>${l.qty}</span>` +
+        `<button type="button" data-act="inc" data-i="${i}" aria-label="One more">+</button><button class="remove" type="button" data-act="remove" data-i="${i}">Remove</button></div></div>` +
+        `<span class="line-price">${money(p.price * l.qty)}</span></div>`;
+    }).join('');
+    foot.innerHTML = `<div class="sum-row"><span>Subtotal</span><span>${money(t.sub)}</span></div>` +
+      `<div class="sum-row"><span>Shipping</span><span>${t.ship ? money(t.ship) : 'Free'}</span></div>` +
+      `<div class="sum-row total"><span>Total</span><span>${money(t.total)}</span></div>` +
+      (t.ship ? `<p class="ship-note">Add ${money(30 - t.sub)} more for free shipping.</p>` : '') +
+      '<button class="primary-btn" type="button" data-act="checkout">Checkout <span class="plus-icon">→</span></button>';
+  }
+  LB.openCart = function () {
+    if (!drawer) buildDrawer();
+    if (view === 'done') view = 'cart';
+    paintDrawer();
+    drawer.classList.add('open');
+    drawer.setAttribute('aria-hidden', 'false');
+    setTimeout(() => { const c = $('.cart-close', drawer); if (c) c.focus(); }, 50);
+  };
+  LB.closeCart = function () {
+    if (!drawer) return;
+    drawer.classList.remove('open');
+    drawer.setAttribute('aria-hidden', 'true');
+  };
+  LB.cartOpen = () => !!(drawer && drawer.classList.contains('open'));
+  document.addEventListener('click', (e) => { if (e.target.closest && e.target.closest('.cart-btn')) LB.openCart(); });
   LB.cart.render(false);
 
   /* ---------- page navigation with directional transitions ---------- */
@@ -542,30 +664,12 @@
     return false;
   };
 
-  const nextBtn = $('.next-step');
-  if (nextBtn) {
-    const label = $('.next-label', nextBtn);
-    const hint = $('.next-hint', nextBtn);
-    const paintHint = () => { if (hint) hint.textContent = coarse.matches || stacked.matches ? 'Swipe' : 'Scroll'; };
-    paintHint();
-    stacked.addEventListener('change', paintHint);
-    nextBtn.addEventListener('click', () => { if (!LB.scene.isSwitching()) LB.step(1, stacked.matches ? 'swipe' : 'wheel'); });
-    LB.onFlavorUI(() => {
-      const n = nextName();
-      nextBtn.hidden = !n;
-      if (n) {
-        label.textContent = n;
-        nextBtn.setAttribute('aria-label', 'Next: ' + n);
-      }
-    });
-  }
-
   // Desktop: one wheel gesture = one step. Trackpad inertia is ignored until the gesture pauses.
   const canScroll = (el, dy) => (dy > 0 ? el.scrollTop + el.clientHeight < el.scrollHeight - 1 : el.scrollTop > 0);
   let armed = true, lastWheel = 0, wheelAcc = 0, busyUntil = 0;
   window.addEventListener('wheel', (e) => {
-    if (stacked.matches || e.ctrlKey) return;
-    const inner = e.target.closest && e.target.closest('.ing-panel, textarea, select');
+    if (stacked.matches || e.ctrlKey || LB.cartOpen()) return;
+    const inner = e.target.closest && e.target.closest('.ing-panel, .review-wall, textarea, select');
     if (inner && canScroll(inner, e.deltaY)) return;
     e.preventDefault();
     const now = performance.now();
@@ -580,8 +684,8 @@
   }, { passive: false });
 
   document.addEventListener('keydown', (e) => {
-    if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
-    if (e.target.closest && e.target.closest('input, textarea, select, [contenteditable]')) return;
+    if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || LB.cartOpen()) return;
+    if (e.target.closest && e.target.closest('input, textarea, select, [contenteditable], .review-wall')) return;
     if (e.key === ' ' && e.target.closest && e.target.closest('button, a')) return;
     let d = 0;
     if (e.key === 'ArrowDown' || e.key === 'PageDown' || e.key === ' ') d = 1;
@@ -601,7 +705,7 @@
   // Phones: swipe left / right.
   let touch = null;
   document.addEventListener('touchstart', (e) => {
-    if (e.touches.length !== 1 || (e.target.closest && e.target.closest('input, textarea, select, .pager, .header, [data-noswipe]'))) { touch = null; return; }
+    if (e.touches.length !== 1 || (e.target.closest && e.target.closest('input, textarea, select, .pager, .header, .cart-drawer, [data-noswipe]'))) { touch = null; return; }
     const t = e.touches[0];
     touch = { x: t.clientX, y: t.clientY, time: performance.now() };
   }, { passive: true });

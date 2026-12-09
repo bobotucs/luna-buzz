@@ -12,7 +12,7 @@ CAN = A + '/deit_soda2.glb'
 LEAVES = A + '/leaves.glb'
 MODEL_VIEWER = 'https://unpkg.com/@google/model-viewer@4.4.0/dist/model-viewer.min.js'
 
-FLAVORS = [('classic', 'Diet Classic'), ('blue', 'Zero Lime'), ('strawberry', 'Zero Strawberry'), ('grape', 'Zero Grape')]
+FLAVORS = [('classic', 'Cherry Candy'), ('blue', 'Blueberry Rush'), ('strawberry', 'Strawbelicious'), ('grape', 'Grape-tastic')]
 DOTS = ['#34c77b', '#3b8be0', '#f05c7c', '#9b6be0']
 NEXT_PAGE = {'ingredients': ('shop.html', 'Shop'), 'shop': ('reviews.html', 'Reviews'), 'reviews': ('contact.html', 'Contact')}
 
@@ -27,6 +27,8 @@ CHEV_R = icon('M9 5l7 7-7 7', '2.6')
 CHEV_D = icon('M5 9l7 7 7-7')
 ARROW_R = icon('M5 12h14M13 6l6 6-6 6')
 CHECK = icon('M20 6 9 17l-5-5', '2.2')
+BAG = ('<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+       '<path d="M3 4h2.2l2.3 10.4a1.2 1.2 0 0 0 1.2.9h8.7a1.2 1.2 0 0 0 1.2-.9L20.5 8H6.1"/><circle cx="9.5" cy="19.5" r="1.4"/><circle cx="17" cy="19.5" r="1.4"/></svg>')
 
 MOON_SVG = '''<svg viewBox="0 0 32 32" aria-hidden="true">
                 <defs><radialGradient id="lbMoon" cx="35%" cy="30%" r="80%"><stop offset="0" stop-color="#f4f4f5"/><stop offset=".6" stop-color="#c4c4c8"/><stop offset="1" stop-color="#8a8a90"/></radialGradient></defs>
@@ -46,8 +48,12 @@ BOOT_CAN = ("var l=document.createElement('link');l.rel='preload';l.as='image';"
             "l.href='assets/img/can-'+(document.documentElement.dataset.flavor||'classic')+'.webp';document.head.appendChild(l);")
 
 
-def head(title, desc, can):
-    boot = BOOT + (BOOT_CAN if can else '')
+# Home always opens on the first flavor (the green can).
+BOOT_HOME = "try{localStorage.setItem('lb-flavor','classic');}catch(e){}"
+
+
+def head(title, desc, can, home=False):
+    boot = (BOOT_HOME if home else '') + BOOT + (BOOT_CAN if can else '')
     can_preload = f'\n    <link rel="preload" href="{CAN}" as="fetch" crossorigin="anonymous">' if can else ''
     return f'''<!DOCTYPE html>
 <html lang="en" data-flavor="classic">
@@ -85,12 +91,15 @@ def header(active):
         <nav class="nav glass" aria-label="Main" data-keepout>
             {item('home', 'index.html', 'Home')}
             {item('ingredients', 'ingredients.html', 'Ingredients')}
-            {item('shop', 'shop.html', 'Shop', '<span class="cart-badge" hidden>0</span>')}
+            {item('shop', 'shop.html', 'Shop')}
             {item('reviews', 'reviews.html', 'Reviews')}
             <a href="contact.html" class="{nav_contact_cls}"{contact_cur}>Contact</a>
         </nav>
-        <a href="contact.html" class="{contact_cls}"{contact_cur} data-keepout>Contact Us</a>
-        <button class="menu-btn" type="button" aria-label="Menu" aria-expanded="false"><span></span></button>
+        <div class="header-actions" data-keepout>
+            <button class="cart-btn" type="button" aria-label="Open cart">{BAG}<span class="cart-badge" hidden>0</span></button>
+            <a href="contact.html" class="{contact_cls}"{contact_cur}>Contact Us</a>
+            <button class="menu-btn" type="button" aria-label="Menu" aria-expanded="false"><span></span></button>
+        </div>
     </header>
 '''
 
@@ -129,7 +138,7 @@ def berry_free(x, y, s, orbit, op):
             f'exposure="1.05" interaction-prompt="none" camera-orbit="{orbit}"></model-viewer>')
 
 
-def scene(can=True, free=None):
+def scene(can=True, free=None, packs=False):
     out = '    <div id="bubbles-container" aria-hidden="true"></div>\n'
     out += leaves()
     out += '    <div class="berries-container-bg" aria-hidden="true">\n'
@@ -139,9 +148,10 @@ def scene(can=True, free=None):
         out += '\n'.join(berry_free(x, y, s, ORBITS[i % len(ORBITS)], .9 if s >= 150 else .75) for i, (x, y, s) in enumerate(free))
     out += '\n    </div>\n'
     if can:
+        PACK_VIEW = '\n            <img class="pack-view" alt="" decoding="async">' if packs else ''
         out += f'''    <div class="can-stage" aria-hidden="true">
         <div class="hero-center">
-            <div class="can-poster"></div>
+            <div class="can-poster"></div>{PACK_VIEW}
             <model-viewer id="product-model" class="main-product-3d" src="{CAN}" alt="Luna Buzz can" disable-zoom
                 shadow-intensity="0" environment-image="neutral" exposure="1.5" interaction-prompt="none"
                 camera-orbit="0deg 90deg 105%" field-of-view="30deg" loading="eager"></model-viewer>
@@ -170,23 +180,21 @@ def carousel(prices=False, delay=1):
 
 
 def deck(page):
-    if page == 'contact':
+    if page not in ('home', 'ingredients', 'shop'):
         return ''
     pager = ''
     if page in ('home', 'ingredients', 'shop'):
         pager = f'''        <div class="pager">
             <button class="pager-arrow" type="button" data-dir="-1" aria-label="Previous flavor">{CHEV_L}</button>
             <div class="pager-mid">
-                <span class="pager-name" aria-live="polite">Diet Classic</span>
+                <span class="pager-name" aria-live="polite">Cherry Candy</span>
                 <span class="pager-dots"></span>
             </div>
             <button class="pager-arrow" type="button" data-dir="1" aria-label="Next flavor">{CHEV_R}</button>
         </div>
 '''
-    first_next = {'home': 'Zero Lime', 'ingredients': 'Shop', 'shop': 'Reviews', 'reviews': 'Contact'}[page]
     return f'''    <nav class="deck" aria-label="Flavors and sections" data-keepout>
-{pager}        <button class="next-step" type="button"><span class="next-hint">Scroll</span><span class="next-label">{first_next}</span>{CHEV_D}</button>
-    </nav>
+{pager}    </nav>
 '''
 
 
@@ -222,8 +230,8 @@ SCRIPTS = '''    <div class="toast" role="status" aria-live="polite"></div>
 '''
 
 
-def write_page(fname, key, title, desc, scene_html, main_html, can):
-    html = (head(title, desc, can) + f'<body data-page="{key}">\n' + scene_html + header(key) + main_html
+def write_page(fname, key, title, desc, scene_html, main_html, can, home=False):
+    html = (head(title, desc, can, home) + f'<body data-page="{key}">\n' + scene_html + header(key) + main_html
             + deck(key) + page_next(key) + SCRIPTS)
     (OUT / fname).write_text(html, encoding='utf-8', newline='\n')
 
@@ -236,23 +244,16 @@ home_main = f'''    <main class="hero">
                     <span class="outline">Luna</span><br>
                     Buzz
                 </h1>
-                <p class="description reveal" style="--d:1" data-keepout>
-                    Unleash the crisp taste of zero sugar. <br>
-                    Refreshment redefined in every bubble&nbsp;— <br>
-                    all in one sleek design.
-                </p>
+                <p class="description reveal" style="--d:1" data-keepout>The only buzz you’ll ever need.</p>
                 <div class="cta-group reveal" style="--d:2" data-keepout>
                     <a class="primary-btn" href="shop.html">
                         Shop Now
                         <span class="plus-icon">+</span>
                     </a>
                 </div>
-{AWARD}            </div>
+            </div>
             <div class="hero-right">
-{carousel(prices=False)}                <h2 class="side-title reveal" style="--d:2" data-keepout>
-                    <span class="outline">Refreshingly</span><br>
-                    Clean
-                </h2>
+{carousel(prices=False)}                <h2 class="side-title reveal" id="side-flavor" style="--d:2" data-keepout aria-live="polite"><span class="outline">Cherry</span><br>Candy</h2>
             </div>
         </div>
     </main>
@@ -332,19 +333,15 @@ rev_main = f'''    <main class="hero">
                 <h1 class="main-title reveal" style="--d:0" data-keepout><span class="outline">Rave</span><br>Reviews</h1>
                 <div class="rating reveal" style="--d:1" data-keepout>
                     <div class="rating-score">4.8</div>
-                    <div><div class="stars" aria-label="4.8 out of 5 stars">★★★★★</div><small>from 2,184 reviews · <span id="review-filter">All flavors</span></small></div>
+                    <div><div class="stars" aria-label="4.8 out of 5 stars">★★★★★</div><small>from 2,184 reviews</small></div>
                 </div>
                 <div class="bars reveal" style="--d:2" data-keepout>
 {bars_html}
                 </div>
-                <div class="chips reveal" style="--d:3" data-keepout role="group" aria-label="Filter by flavor">
-{chips_html}
-                </div>
             </div>
             <div class="hero-right">
-                <div class="review-wall reveal" style="--d:2" id="review-wall" data-keepout>
-                    <div class="review-col"></div>
-                    <div class="review-col down"></div>
+                <div class="review-wall reveal" style="--d:2" id="review-wall" data-keepout tabindex="0" aria-label="Customer reviews">
+                    <div class="review-grid" id="review-grid"></div>
                 </div>
             </div>
         </div>
@@ -409,14 +406,14 @@ con_main = f'''    <main class="hero">
 '''
 
 if __name__ == '__main__':
-    write_page('index.html', 'home', 'Luna Buzz | Pure Zero Refreshment',
-               'Experience the crisp, clean taste of Luna Buzz. Zero sugar, zero compromise.', scene(), home_main, True)
+    write_page('index.html', 'home', 'Luna Buzz | Zero Sugar Energy',
+               'Luna Buzz zero sugar energy drink. The only buzz you will ever need.', scene(), home_main, True, home=True)
     write_page('ingredients.html', 'ingredients', 'Ingredients | Luna Buzz',
-               'What goes into every Luna Buzz flavor: ingredients, sweeteners and nutrition facts.', scene(), ing_main, True)
+               'What goes into every Luna Buzz energy drink: caffeine, botanicals, vitamins and nutrition facts.', scene(), ing_main, True)
     write_page('shop.html', 'shop', 'Shop | Luna Buzz',
-               'Shop every Luna Buzz flavor by the can or the case.', scene(), shop_main, True)
+               'Shop every Luna Buzz flavor by the can, 6-pack or 12-pack.', scene(packs=True), shop_main, True)
     write_page('reviews.html', 'reviews', 'Reviews | Luna Buzz',
-               'What people are saying about Luna Buzz zero sugar sodas.', scene(can=False, free=rev_free), rev_main, False)
+               'What people are saying about Luna Buzz zero sugar energy drinks.', scene(can=False, free=rev_free), rev_main, False)
     write_page('contact.html', 'contact', 'Contact | Luna Buzz',
                'Get in touch with Luna Buzz.', scene(can=False, free=con_free), con_main, False)
     print('pages written to', OUT)

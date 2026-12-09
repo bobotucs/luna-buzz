@@ -240,18 +240,59 @@
       ctx.fillRect(FRONT - 600, 0, 1200, H);
     }
 
-    // sparkles, kept off the logo and the nutrition panel (wrap-aware across the seam)
+    // ---- printed-can texture: brushed aluminum, print grain, halftone bands, darker crimps ----
     const r = rng(7);
-    for (let i = 0; i < 120; i++) {
-      const x = r() * W, y = WALL_TOP + 50 + r() * (H - WALL_TOP - 140), s = 7 + r() * 15, a = 0.25 + r() * 0.45;
-      if (Math.abs(wrapDist(x, FRONT)) < 390 || (Math.abs(wrapDist(x, BACK)) < 300) || (Math.abs(wrapDist(x, LEFT)) < 150 && y > 900)) continue;
-      [-W, 0, W].forEach((dx) => sparkle(ctx, x + dx, y, s, P.mr ? MR.ink : 'rgba(255,255,255,' + a + ')'));
+    if (P.mr) {
+      // uneven shine: roughness varies streak by streak like brushed metal
+      for (let y = 0; y < H; y += 2) {
+        const g = 66 + Math.round(r() * 26);
+        ctx.fillStyle = 'rgba(255,' + g + ',255,0.55)';
+        ctx.fillRect(0, y, W, 2);
+      }
+    } else {
+      for (let y = 0; y < H; y += 3) {            // brushed streaks run around the can
+        const a = r() * 0.04;
+        ctx.fillStyle = (r() > 0.5 ? 'rgba(255,255,255,' : 'rgba(0,0,0,') + a.toFixed(3) + ')';
+        ctx.fillRect(0, y, W, 3);
+      }
+      const grain = document.createElement('canvas');   // fine print grain, tiled
+      grain.width = grain.height = 128;
+      const gx2 = grain.getContext('2d'), img = gx2.createImageData(128, 128);
+      for (let i = 0; i < img.data.length; i += 4) {
+        const v = r() > 0.5 ? 255 : 0;
+        img.data[i] = img.data[i + 1] = img.data[i + 2] = v;
+        img.data[i + 3] = Math.round(r() * 9);
+      }
+      gx2.putImageData(img, 0, 0);
+      ctx.fillStyle = ctx.createPattern(grain, 'repeat');
+      ctx.fillRect(0, 0, W, H);
+      // halftone dot bands just inside the pinstripes (wrap-safe spacing)
+      const step = W / 184;
+      [[WALL_TOP + 40, 1], [H - 70, -1]].forEach(([y0, dir]) => {
+        for (let row = 0; row < 7; row++) {
+          const rad = 5.2 * (1 - row / 7);
+          const y = y0 + dir * row * 12;
+          ctx.fillStyle = 'rgba(255,255,255,0.16)';
+          for (let x = (row % 2) * step / 2; x < W; x += step) {
+            if (Math.abs(wrapDist(x, FRONT)) < 330 || Math.abs(wrapDist(x, BACK)) < 260) continue;
+            ctx.beginPath(); ctx.arc(x, y, rad, 0, Math.PI * 2); ctx.fill();
+          }
+        }
+      });
+      // darker crimp shading at the shoulder and the base
+      const crimp = ctx.createLinearGradient(0, 0, 0, H);
+      crimp.addColorStop(0, 'rgba(0,0,0,0.35)');
+      crimp.addColorStop(0.06, 'rgba(0,0,0,0)');
+      crimp.addColorStop(0.93, 'rgba(0,0,0,0)');
+      crimp.addColorStop(1, 'rgba(0,0,0,0.3)');
+      ctx.fillStyle = crimp;
+      ctx.fillRect(0, 0, W, H);
     }
 
     // shoulder band: repeated small caps, tiled so it meets itself at the seam
     ctx.save();
     ctx.font = '700 34px Outfit';
-    const phrase = 'ZERO SUGAR   •   LUNA BUZZ   •   SPARKLING   •   ';
+    const phrase = 'ZERO SUGAR   •   LUNA BUZZ   •   ENERGY   •   200 MG CAFFEINE   •   ';
     let pw = 0;
     Array.from(phrase).forEach((ch) => { pw += ctx.measureText(ch).width + 7; });
     const reps = Math.max(1, Math.round(W / pw));
@@ -278,7 +319,7 @@
     ctx.fillText('Buzz', x0, 865);
     ctx.restore();
     spaced(ctx, f.name.toUpperCase(), FRONT, 952, '700 40px Outfit', 9, metalText(0.95));
-    spaced(ctx, 'ZERO SUGAR  •  355 mL', FRONT, 1012, '600 28px Outfit', 6, metalText(0.8));
+    spaced(ctx, 'ENERGY DRINK  •  200 MG CAFFEINE', FRONT, 1012, '600 28px Outfit', 6, metalText(0.8));
 
     // ---- back: mini logo, nutrition facts, ingredients, barcode ----
     ctx.save();
@@ -325,7 +366,7 @@
     const d = LB.INGREDIENTS && LB.INGREDIENTS[f.id];
     if (d) {
       const text = 'INGREDIENTS: ' + d.items.map((it) => it.name).join(', ').toUpperCase() + '.';
-      wrapText(ctx, text, px, py + ph + 44, pw2, 24, '600 18px Inter', metalText(0.88));
+      wrapText(ctx, text, px, py + ph + 40, pw2, 21, '600 15px Inter', metalText(0.88));
     }
     barcode(ctx, BACK + 262, 800, 150, 118, P);
 
