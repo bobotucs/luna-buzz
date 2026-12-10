@@ -356,6 +356,35 @@
     }, { passive: true });
     document.addEventListener('mouseleave', () => { mouse.px = -9999; mouse.py = -9999; });
 
+    // Phones: tilting the phone moves the can, packs and fruit like the mouse does on desktop.
+    // iPhone asks permission once, on the first tap.
+    let tiltBase = null;
+    const onTilt = (e) => {
+      if (e.beta == null || e.gamma == null) return;
+      const angle = (screen.orientation && screen.orientation.angle) || window.orientation || 0;
+      let x = e.gamma, y = e.beta;
+      if (angle === 90) { x = e.beta; y = -e.gamma; }
+      else if (angle === -90 || angle === 270) { x = -e.beta; y = e.gamma; }
+      if (!tiltBase) tiltBase = { y };
+      tiltBase.y += (y - tiltBase.y) * 0.004;            // slowly re-centre on how the phone is held
+      const clamp = (v) => Math.max(-0.5, Math.min(0.5, v));
+      mouse.x = clamp(x / 50);
+      mouse.y = clamp((y - tiltBase.y) / 50);
+    };
+    if (coarse.matches && 'DeviceOrientationEvent' in window) {
+      window.addEventListener('deviceorientation', onTilt);   // fires right away where no permission is needed
+      if (typeof DeviceOrientationEvent.requestPermission === 'function') {
+        // iPhone: the permission prompt has to come from a tap; keep offering it until it is answered yes.
+        const ask = () => {
+          DeviceOrientationEvent.requestPermission()
+            .then((state) => { if (state === 'granted') { document.removeEventListener('touchend', ask); document.removeEventListener('click', ask); } })
+            .catch(() => {});
+        };
+        document.addEventListener('touchend', ask);
+        document.addEventListener('click', ask);
+      }
+    }
+
     /* --- fruit hugs the can: slots are in can coordinates (x in half-widths, y in half-heights) --- */
     function canGeom() {
       const box = poster || mv;
@@ -586,7 +615,7 @@
       return true;
     }
 
-    return { switchFlavor, flavor: () => S.flavor, isSwitching: () => S.switching, settle, ready3d: () => S.ready3d };
+    return { switchFlavor, flavor: () => S.flavor, isSwitching: () => S.switching, settle, ready3d: () => S.ready3d, look: () => cur };
   }
   LB.scene = createScene();
 

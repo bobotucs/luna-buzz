@@ -52,14 +52,44 @@
 
     shop() {
       const name = $('#shop-name'), desc = $('#shop-desc'), price = $('#shop-price');
-      const packsEl = $('#packs'), qtyOut = $('#qty'), cartLine = $('#cart-line'), packView = $('.pack-view');
+      const packsEl = $('#packs'), qtyOut = $('#qty'), cartLine = $('#cart-line'), packView = $('.pack-view'), packTilt = $('.pack-tilt');
       let pack = LB.PACKS[0];
       let qty = 1;
       // 6-pack and 12-pack show the carrier / box picture in place of the single can.
-      const showPack = (fid) => {
-        document.body.dataset.pack = pack.id;
-        if (pack.id !== '1') packView.src = `assets/img/pack${pack.id}-${fid}.webp`;
+      let packSpinning = false;
+      gsap.set(packView, { transformPerspective: 1000, transformOrigin: '50% 60%' });
+      const setSrc = (fid) => { if (pack.id !== '1') packView.src = `assets/img/pack${pack.id}-${fid}.webp`; };
+      // Pops "in your face": rushes forward past full size, then settles.
+      const popIn = () => {
+        gsap.killTweensOf(packView);
+        gsap.timeline()
+          .fromTo(packView, { opacity: 0, scale: 0.45, rotationY: -40, rotationX: 12, y: 60 },
+            { opacity: 1, scale: 1.14, rotationY: 8, rotationX: -4, y: -10, duration: 0.55, ease: 'power3.out' })
+          .to(packView, { scale: 1, rotationY: 0, rotationX: 0, y: 0, duration: 0.7, ease: 'elastic.out(1, 0.55)' });
       };
+      const popOut = () => {
+        gsap.killTweensOf(packView);
+        gsap.to(packView, { opacity: 0, scale: 0.7, rotationY: 25, y: 30, duration: 0.35, ease: 'power2.in' });
+      };
+      const showPack = (fid, animate) => {
+        const was = document.body.dataset.pack || '1';
+        document.body.dataset.pack = pack.id;
+        setSrc(fid);
+        if (!animate) { gsap.set(packView, { opacity: pack.id === '1' ? 0 : 1 }); return; }
+        if (pack.id === '1') { if (was !== '1') popOut(); }
+        else popIn();
+      };
+      // Idle life: gentle sway and bob, plus tilt toward the cursor (or the phone's tilt).
+      const idle = (now) => {
+        if (pack.id !== '1') {
+          const t = now / 1000, look = scene.look();
+          const bob = Math.sin(t * 1.6) * 10, sway = Math.sin(t * 0.9) * 6;
+          packTilt.style.transform = `translate(-50%, -50%) perspective(1100px) translateY(${bob.toFixed(1)}px) ` +
+            `rotateX(${(-look.y * 18).toFixed(2)}deg) rotateY(${(look.x * 30 + sway).toFixed(2)}deg)`;
+        }
+        requestAnimationFrame(idle);
+      };
+      requestAnimationFrame(idle);
       LB.PACKS.forEach((p) => { if (p.id !== '1') LB.FLAVOR_ORDER.forEach((f) => { new Image().src = `assets/img/pack${p.id}-${f}.webp`; }); });
       const renderPacks = () => {
         packsEl.innerHTML = LB.PACKS.map((p) =>
@@ -82,7 +112,7 @@
         pack = LB.PACKS.find((p) => p.id === b.dataset.pack) || pack;
         renderPacks();
         renderPrice();
-        showPack(scene.flavor());
+        showPack(scene.flavor(), true);
       });
       $('#qty-minus').addEventListener('click', () => { qty = Math.max(1, qty - 1); renderPrice(); });
       $('#qty-plus').addEventListener('click', () => { qty = Math.min(20, qty + 1); renderPrice(); });
@@ -96,19 +126,31 @@
       renderPacks();
       renderPrice();
       render(scene.flavor());
-      showPack(scene.flavor());
+      showPack(scene.flavor(), false);
       renderCart(LB.cart.totals(LB.cart.lines()));
       const swap = [name, desc];
       LB.pageSwitch = (fid) => scene.switchFlavor(fid, {
         onStart: () => {
           gsap.to(swap, { opacity: 0, y: 8, duration: 0.3, stagger: 0.04 });
-          if (pack.id !== '1') gsap.to(packView, { opacity: 0, filter: 'blur(10px)', duration: 0.45, ease: 'power2.in' });
+          if (pack.id !== '1') {
+            // Same move as the can: spin up with motion blur, swap at the peak, spin out and settle.
+            packSpinning = true;
+            gsap.killTweensOf(packView);
+            gsap.set(packView, { opacity: 1, scale: 1, rotationX: 0, y: 0 });
+            const o = { r: 0, b: 0 };
+            gsap.to(o, { r: 360, b: 12, duration: 0.6, ease: 'power2.in',
+              onUpdate: () => gsap.set(packView, { rotationY: o.r, filter: `blur(${o.b}px) drop-shadow(0 30px 40px rgba(0,0,0,.45))` }),
+              onComplete: () => {
+                gsap.to(o, { r: 720, b: 0, duration: 1.5, ease: 'back.out(0.7)',
+                  onUpdate: () => gsap.set(packView, { rotationY: o.r, filter: `blur(${o.b}px) drop-shadow(0 30px 40px rgba(0,0,0,.45))` }),
+                  onComplete: () => { gsap.set(packView, { rotationY: 0, clearProps: 'filter' }); packSpinning = false; } });
+              } });
+          }
         },
         onPeak: () => {
           render(fid);
-          showPack(fid);
+          setSrc(fid);
           gsap.to(swap, { opacity: 1, y: 0, duration: 0.5, stagger: 0.06, ease: 'power3.out' });
-          if (pack.id !== '1') gsap.to(packView, { opacity: 1, filter: 'blur(0px)', duration: 0.7, ease: 'power3.out', clearProps: 'opacity,filter' });
         },
       });
     },

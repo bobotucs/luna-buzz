@@ -148,7 +148,7 @@ def scene(can=True, free=None, packs=False):
         out += '\n'.join(berry_free(x, y, s, ORBITS[i % len(ORBITS)], .9 if s >= 150 else .75) for i, (x, y, s) in enumerate(free))
     out += '\n    </div>\n'
     if can:
-        PACK_VIEW = '\n            <img class="pack-view" src="assets/img/pack6-classic.webp" alt="" decoding="async">' if packs else ''
+        PACK_VIEW = '\n            <div class="pack-tilt"><img class="pack-view" src="assets/img/pack6-classic.webp" alt="" decoding="async"></div>' if packs else ''
         out += f'''    <div class="can-stage" aria-hidden="true">
         <div class="hero-center">
             <div class="can-poster"></div>{PACK_VIEW}
