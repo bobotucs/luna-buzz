@@ -369,7 +369,7 @@ about_main = f'''    <main class="hero about">
                 <p class="about-lead reveal" style="--d:1">We’re college students who got tired of paying five dollars for an energy drink
                     loaded with sugar. So we made our own.</p>
                 <p class="about-text reveal" style="--d:2">Luna Buzz gives you 200&nbsp;mg of clean caffeine, zero sugar and zero calories
-                    in four flavors we actually love, at a price that fits a student budget.</p>
+                    in four flavors we actually love, at a price that fits everyone’s budget.</p>
                 <ul class="about-facts reveal" style="--d:3">
                     <li><b>$2</b><span>a can</span></li>
                     <li><b>0 g</b><span>sugar</span></li>

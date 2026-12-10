@@ -140,7 +140,7 @@
             <div class="offer-body">
               <p>Spend $${P.min} or more and we'll add a 6-pack of any flavor, free. Enter your email to get your code, then paste it at checkout.</p>
               <form class="offer-form" novalidate>
-                <div class="field"><label for="offer-email">Email</label><input id="offer-email" name="email" type="email" autocomplete="email" placeholder="you@school.edu" required></div>
+                <div class="field"><label for="offer-email">Email</label><input id="offer-email" name="email" type="email" autocomplete="email" placeholder="you@gmail.com" required></div>
                 <button class="primary-btn" type="submit">Send my code <span class="plus-icon">→</span></button>
               </form>
             </div>
