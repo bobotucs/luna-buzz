@@ -365,13 +365,13 @@ con_main = f'''    <main class="hero">
                     <div class="email-icon">{mail_icon}</div>
                     <div>
                         <small>Email us</small>
-                        <a href="mailto:hello@example.com" data-email>hello@example.com</a>
+                        <a href="mailto:luna.buzz@gmail.com" data-email>luna.buzz@gmail.com</a>
                     </div>
                     <button class="ghost-btn" type="button" id="copy-email">Copy</button>
                 </div>
                 <ul class="contact-facts reveal" style="--d:3" data-keepout>
                     <li>{clock_icon} We reply within 1–2 business days</li>
-                    <li>{pin_icon} Brewed under the moon in Austin, TX</li>
+                    <li>{pin_icon} Brewed under the moon in New York, NY</li>
                 </ul>
             </div>
             <div class="hero-right">

@@ -14,7 +14,7 @@
   LB.BUBBLE = LB.ASSET + '/bubble.png';
 
   // Change this to your own address: the Contact page links to it and the message form opens it.
-  LB.CONTACT_EMAIL = 'hello@example.com';
+  LB.CONTACT_EMAIL = 'luna.buzz@gmail.com';
 
   LB.FLAVOR_ORDER = ['classic', 'blue', 'strawberry', 'grape'];
 
