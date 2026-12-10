@@ -100,7 +100,28 @@
         price.innerHTML = `${money(pack.price * qty)}<small>${cans} can${cans > 1 ? 's' : ''} · ${money(pack.price / pack.cans)}/can</small>`;
         qtyOut.textContent = qty;
       };
-      const render = (fid) => { const f = LB.FLAVORS[fid]; name.textContent = f.name; desc.textContent = f.blurb; };
+      // "People viewing / in cart" counts: a believable number per flavor that drifts up and down.
+      const liveView = $('#live-view'), liveCart = $('#live-cart');
+      const LIVE = { classic: [9, 23], blue: [6, 15], strawberry: [7, 18], grape: [5, 12] };
+      const live = {};
+      Object.keys(LIVE).forEach((k) => { live[k] = { v: LIVE[k][0] + Math.floor(Math.random() * 4), c: LIVE[k][1] + Math.floor(Math.random() * 6) }; });
+      const bump = (el, n) => {
+        if (el.textContent === String(n)) return;
+        el.textContent = n;
+        gsap.fromTo(el, { y: -6, opacity: 0 }, { y: 0, opacity: 1, duration: 0.35, ease: 'power2.out' });
+      };
+      const paintLive = () => { const l = live[LB.currentFlavor()] || live.classic; bump(liveView, l.v); bump(liveCart, l.c); };
+      const drift = () => {
+        Object.keys(live).forEach((k) => {
+          const base = LIVE[k];
+          live[k].v = Math.max(base[0] - 3, Math.min(base[0] + 6, live[k].v + (Math.random() < 0.5 ? -1 : 1)));
+          if (Math.random() < 0.35) live[k].c = Math.max(base[1] - 2, Math.min(base[1] + 9, live[k].c + (Math.random() < 0.6 ? 1 : -1)));
+        });
+        paintLive();
+        setTimeout(drift, 3500 + Math.random() * 4000);
+      };
+      setTimeout(drift, 3000);
+      const render = (fid) => { const f = LB.FLAVORS[fid]; name.textContent = f.name; desc.textContent = f.blurb; paintLive(); };
       const renderCart = (t) => {
         cartLine.innerHTML = t.count
           ? `<span>Cart: <b>${t.count}</b> item${t.count > 1 ? 's' : ''} · ${money(t.total)}</span><button type="button" data-act="open-cart">View cart &amp; checkout</button>`
@@ -198,49 +219,61 @@
     },
 
     about() {
-      // The four cans circle the story like moons. The path is a rounded square sized from the text,
-      // so cans pass above, below and beside it without ever covering it. Front = bigger and brighter.
-      const cans = $$('.orbit-can'), orbit = $('.orbit'), copy = $('.about-copy');
+      // The four cans circle like moons in a tight ring (big and bright in front, small and dim behind).
+      // Whichever can swings to the front sets the page's flavor: background and fruit change with it.
+      // Tap a can to bring it to the front.
+      const cans = $$('.orbit-can'), orbit = $('.orbit');
+      const ids = cans.map((c) => c.dataset.flavor);
       const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-      const sgnPow = (v, p) => Math.sign(v) * Math.pow(Math.abs(v), p);
+      const TAU = Math.PI * 2, FRONT = Math.PI / 2;
       let G = null;
       const layout = () => {
         const o = orbit.getBoundingClientRect();
-        if (LB.isStacked()) {                         // phones: the ring sits above the text
-          const canH = Math.min(o.height * 0.62, 140);
-          G = { cx: o.width / 2, cy: o.height / 2, canH, rx: o.width / 2 - canH * 0.35, top: o.height / 2 - canH * 0.3, bot: o.height / 2 - canH * 0.42, p: 1 };
-        } else {
-          const r = copy.getBoundingClientRect();
-          const above = r.top - 92, below = innerHeight - r.bottom - 10;
-          const canH = Math.max(90, Math.min(240, innerHeight * 0.26, (above - 12) / 0.62, below - 12));
-          const canW = canH * 0.56;
-          G = {
-            cx: r.left + r.width / 2 - o.left, cy: r.top + r.height / 2 - o.top, canH,
-            rx: Math.min(innerWidth / 2 - canW / 2 - 16, r.width / 2 + canW * 0.75 + 70),
-            top: r.height / 2 + canH * 0.31 + 18, bot: r.height / 2 + canH * 0.5 + 18, p: 0.4,
-          };
-        }
-        cans.forEach((c) => { c.style.width = (G.canH / 0.9).toFixed(0) + 'px'; });
+        const canH = LB.isStacked() ? Math.min(o.height * 0.62, 140) : Math.min(o.height * 0.56, o.width * 0.5, 360);
+        G = { cx: o.width / 2, cy: o.height / 2, rx: o.width / 2 - canH * 0.35, top: o.height / 2 - canH * 0.3, bot: o.height / 2 - canH * 0.42 };
+        cans.forEach((c) => { c.style.width = (canH / 0.9).toFixed(0) + 'px'; });
       };
       layout();
       window.addEventListener('resize', layout);
-      (document.fonts ? document.fonts.ready : Promise.resolve()).then(layout);
-      let angle = Math.PI / 4, last = performance.now();
+      // Start with the current flavor's can at the front.
+      const startIdx = Math.max(0, ids.indexOf(LB.currentFlavor()));
+      let angle = FRONT - (startIdx / cans.length) * TAU, last = performance.now();
+      let boost = null;                                   // tween that brings a tapped can forward
+      const frontIndex = () => {
+        let best = 0, bestD = 9;
+        cans.forEach((c, i) => {
+          const a = angle + (i / cans.length) * TAU;
+          const d = Math.abs(Math.atan2(Math.sin(a - FRONT), Math.cos(a - FRONT)));
+          if (d < bestD) { bestD = d; best = i; }
+        });
+        return best;
+      };
+      cans.forEach((c, i) => c.addEventListener('click', () => {
+        const cur = angle + (i / cans.length) * TAU;
+        const delta = (((FRONT - cur) % TAU) + TAU) % TAU;   // always forward, the way it already turns
+        if (delta < 0.05) return;
+        const obj = { a: angle };
+        if (boost) boost.kill();
+        boost = gsap.to(obj, { a: angle + delta, duration: 0.9 + delta * 0.15, ease: 'power3.inOut',
+          onUpdate: () => { angle = obj.a; }, onComplete: () => { boost = null; } });
+      }));
       const frame = (now) => {
-        const dt = Math.min(64, now - last);
+        const dt = Math.min(250, now - last);          // keep real-time speed even if frames are slow
         last = now;
-        angle += dt * (reduced.matches ? 0.00006 : 0.00032);
+        if (!boost) angle += dt * (reduced.matches ? 0.00016 : 0.00032);
         const look = scene.look();
         cans.forEach((c, i) => {
-          const a = angle + (i / cans.length) * Math.PI * 2;
+          const a = angle + (i / cans.length) * TAU;
           const sn = Math.sin(a), depth = (sn + 1) / 2;        // 0 = back (top), 1 = front (bottom)
-          const x = G.cx + sgnPow(Math.cos(a), G.p) * G.rx + look.x * 40 * (depth - 0.5);
-          const y = G.cy + sgnPow(sn, G.p) * (sn > 0 ? G.bot : G.top) + look.y * 24 * (depth - 0.5);
+          const x = G.cx + Math.cos(a) * G.rx + look.x * 40 * (depth - 0.5);
+          const y = G.cy + sn * (sn > 0 ? G.bot : G.top) + look.y * 24 * (depth - 0.5);
           const s = 0.62 + depth * 0.38;
           c.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -50%) scale(${s.toFixed(3)}) rotate(${(Math.cos(a) * -10).toFixed(2)}deg)`;
           c.style.zIndex = depth > 0.5 ? 3 : 1;
           c.style.filter = `drop-shadow(0 ${(10 + depth * 20).toFixed(0)}px ${(18 + depth * 18).toFixed(0)}px rgba(0,0,0,.45)) brightness(${(0.6 + depth * 0.4).toFixed(2)})`;
         });
+        const fid = ids[frontIndex()];
+        if (fid !== scene.flavor() && !scene.isSwitching()) scene.switchFlavor(fid);
         requestAnimationFrame(frame);
       };
       requestAnimationFrame(frame);

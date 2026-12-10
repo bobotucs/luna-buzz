@@ -66,9 +66,9 @@
   };
 
   LB.PACKS = [
-    { id: '1', label: 'Single', cans: 1, price: 2.99 },
-    { id: '6', label: '6-Pack', cans: 6, price: 15.99 },
-    { id: '12', label: '12-Pack', cans: 12, price: 28.99 },
+    { id: '1', label: 'Single', cans: 1, price: 2.00 },
+    { id: '6', label: '6-Pack', cans: 6, price: 10.99 },
+    { id: '12', label: '12-Pack', cans: 12, price: 19.99 },
   ];
 
   /*

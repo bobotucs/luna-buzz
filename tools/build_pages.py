@@ -165,7 +165,7 @@ def scene(can=True, free=None, packs=False):
 def carousel(prices=False, delay=1):
     cards = []
     for fid, name in FLAVORS:
-        info = f'<span>{name}</span>' + ('<span>$2.99</span>' if prices else '')
+        info = f'<span>{name}</span>' + ('<span>$2.00</span>' if prices else '')
         cards.append(f'''                            <button class="card" type="button" data-flavor="{fid}" aria-label="{name}">
                                 <img class="card-can" src="assets/img/card-{fid}.webp" alt="" width="512" height="512" decoding="async">
                                 <div class="card-info">{info}</div>
@@ -307,6 +307,10 @@ shop_main = f'''    <main class="hero">
                             <span class="plus-icon">+</span>
                         </button>
                     </div>
+                    <p class="shop-live" aria-live="off">
+                        <span><i class="live-dot" aria-hidden="true"></i><b id="live-view">7</b> people viewing right now</span>
+                        <span><b id="live-cart">12</b> have this in their cart</span>
+                    </p>
                     <div class="cart-line" id="cart-line"></div>
                 </div>
             </div>
@@ -353,7 +357,7 @@ rev_main = f'''    <main class="hero">
 # ---------------- About ----------------
 about_free = [(12, 30, 150), (88, 28, 160), (10, 78, 130), (90, 80, 140)]
 orbit_cans = '\n'.join(
-    f'                    <img class="orbit-can" src="assets/img/card-{fid}.webp" alt="{name} can" width="512" height="512" decoding="async">'
+    f'                    <img class="orbit-can" data-flavor="{fid}" src="assets/img/card-{fid}.webp" alt="{name} can" width="512" height="512" decoding="async">'
     for fid, name in FLAVORS)
 about_main = f'''    <main class="hero about">
         <div class="about-stage">
@@ -367,7 +371,7 @@ about_main = f'''    <main class="hero about">
                 <p class="about-text reveal" style="--d:2">Luna Buzz gives you 200&nbsp;mg of clean caffeine, zero sugar and zero calories
                     in four flavors we actually love, at a price that fits a student budget.</p>
                 <ul class="about-facts reveal" style="--d:3">
-                    <li><b>$2.99</b><span>a can</span></li>
+                    <li><b>$2</b><span>a can</span></li>
                     <li><b>0 g</b><span>sugar</span></li>
                     <li><b>200 mg</b><span>caffeine</span></li>
                 </ul>
