@@ -122,10 +122,10 @@
       };
       setTimeout(drift, 3000);
 
-      /* --- free 6-pack offer: shows once per visit, until the shopper has their code --- */
+      /* --- free 6-pack offer: shows on every Shop visit until the shopper has sent their email --- */
       const offer = () => {
         let shown = false;
-        try { shown = sessionStorage.getItem('lb-offer-shown') === '1' || localStorage.getItem('lb-offer-claimed') === '1'; } catch (e) { /* ignore */ }
+        try { shown = localStorage.getItem('lb-offer-claimed') === '1'; } catch (e) { /* ignore */ }
         if (shown || LB.promo.applied()) return;
         const P = LB.PROMO, fid = LB.currentFlavor();
         const m = document.createElement('div');
@@ -172,9 +172,10 @@
           const inp = $('#offer-email', m);
           if (!inp.checkValidity()) { inp.reportValidity(); return; }
           try { localStorage.setItem('lb-offer-claimed', '1'); } catch (err) { /* ignore */ }
+          const code = LB.promo.newCode();
           const safe = inp.value.trim().replace(/[<>&"]/g, '');
           $('.offer-body', m).innerHTML = `<p>You're in, <b>${safe}</b>. Here's your code. Paste it at checkout on any order of $${P.min} or more.</p>
-            <div class="promo-code"><code>${P.code}</code><button type="button" class="copy-code">Copy</button></div>`;
+            <div class="promo-code"><code>${code}</code><button type="button" class="copy-code">Copy</button></div>`;
           $('.promo-skip', m).remove();
           const go = document.createElement('button');
           go.className = 'primary-btn';
@@ -185,12 +186,11 @@
           $('.copy-code', m).addEventListener('click', (ev) => {
             const b = ev.currentTarget;
             const done = () => { b.textContent = 'Copied'; LB.toast('Code copied'); };
-            if (navigator.clipboard) navigator.clipboard.writeText(P.code).then(done, () => { b.textContent = 'Select it'; });
+            if (navigator.clipboard) navigator.clipboard.writeText(code).then(done, () => { b.textContent = 'Select it'; });
             else b.textContent = 'Select it';
           });
           go.focus();
         });
-        try { sessionStorage.setItem('lb-offer-shown', '1'); } catch (e) { /* ignore */ }
         requestAnimationFrame(() => { m.classList.add('open'); setTimeout(() => $('#offer-email', m).focus({ preventScroll: true }), 350); });
       };
       setTimeout(offer, 1400);

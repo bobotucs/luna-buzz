@@ -50,16 +50,37 @@
   const packOf = (id) => LB.PACKS.find((p) => p.id === id) || LB.PACKS[0];
 
   /* ---------- promo: free 6-pack with a $20+ order ---------- */
-  LB.PROMO = { code: 'BUZZ6FREE', min: 20 };
-  const PROMO_KEY = 'lb-promo', PROMO_FID = 'lb-promo-fid';
+  LB.PROMO = { min: 20 };
+  const PROMO_KEY = 'lb-promo', PROMO_FID = 'lb-promo-fid', CODES_KEY = 'lb-promo-codes';
   const store = {
     get: (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } },
     set: (k, v) => { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { /* ignore */ } },
   };
   LB.promo = {
-    applied: () => store.get(PROMO_KEY) === LB.PROMO.code,
-    apply: (code) => { const ok = String(code || '').trim().toUpperCase() === LB.PROMO.code; if (ok) store.set(PROMO_KEY, LB.PROMO.code); return ok; },
+    // codes handed out by the offer pop-up in this browser; each one works for one order
+    codes: () => { try { const v = JSON.parse(store.get(CODES_KEY)); return Array.isArray(v) ? v : []; } catch (e) { return []; } },
+    newCode: () => {
+      const ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';           // no 0/O or 1/I mix-ups
+      const r = new Uint32Array(6);
+      (window.crypto && crypto.getRandomValues) ? crypto.getRandomValues(r) : r.forEach((_, i) => { r[i] = Math.floor(Math.random() * 1e9); });
+      const code = 'BUZZ-' + Array.from(r, (n) => ABC[n % ABC.length]).join('');
+      store.set(CODES_KEY, JSON.stringify(LB.promo.codes().concat(code).slice(-10)));
+      return code;
+    },
+    current: () => store.get(PROMO_KEY),
+    applied: () => { const c = store.get(PROMO_KEY); return !!c && LB.promo.codes().includes(c); },
+    apply: (code) => {
+      const c = String(code || '').trim().toUpperCase();
+      const ok = LB.promo.codes().includes(c);
+      if (ok) store.set(PROMO_KEY, c);
+      return ok;
+    },
     remove: () => { store.set(PROMO_KEY, null); store.set(PROMO_FID, null); },
+    use: () => {                                               // after an order: the code is spent
+      const c = store.get(PROMO_KEY);
+      store.set(CODES_KEY, JSON.stringify(LB.promo.codes().filter((x) => x !== c)));
+      LB.promo.remove();
+    },
     // the free pack's flavor: picked by the shopper, else the first flavor in the cart
     fid: (lines) => { const f = store.get(PROMO_FID); return LB.FLAVORS[f] ? f : (lines[0] ? lines[0].fid : 'classic'); },
     setFid: (f) => store.set(PROMO_FID, f),
@@ -67,7 +88,7 @@
   const freePackRows = (lines, t) => {
     if (!LB.promo.applied()) return '';
     if (t.sub < LB.PROMO.min) {
-      return `<p class="promo-msg">Code ${LB.PROMO.code} saved. Add ${money(LB.PROMO.min - t.sub)} more to get your free 6-pack. ` +
+      return `<p class="promo-msg">Code ${LB.promo.current()} saved. Add ${money(LB.PROMO.min - t.sub)} more to get your free 6-pack. ` +
         `<button class="x" type="button" data-act="promo-off">Remove</button></p>`;
     }
     const fid = LB.promo.fid(lines);
@@ -165,7 +186,7 @@
       const name = (new FormData(form).get('name') || '').toString().split(' ')[0];
       view = 'done';
       drawer._done = { order, name, total: t.total, free, email: new FormData(form).get('email') };
-      if (free) LB.promo.remove();
+      if (free) LB.promo.use();
       LB.cart.clear();
     });
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && drawer.classList.contains('open')) LB.closeCart(); });
