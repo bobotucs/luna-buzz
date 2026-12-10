@@ -85,15 +85,27 @@
     fid: (lines) => { const f = store.get(PROMO_FID); return LB.FLAVORS[f] ? f : (lines[0] ? lines[0].fid : 'classic'); },
     setFid: (f) => store.set(PROMO_FID, f),
   };
-  const freePackRows = (lines, t) => {
+  const freePackRows = (lines, t, summary) => {
     if (!LB.promo.applied()) return '';
     if (t.sub < LB.PROMO.min) {
       return `<p class="promo-msg">Code ${LB.promo.current()} saved. Add ${money(LB.PROMO.min - t.sub)} more to get your free 6-pack. ` +
         `<button class="x" type="button" data-act="promo-off">Remove</button></p>`;
     }
+    if (!summary) return '';                        // in the cart the free pack is its own line item
+    return `<div class="sum-row free"><span>Free 6-Pack · ${LB.FLAVORS[LB.promo.fid(lines)].name}</span><span>${money(0)}</span></div>`;
+  };
+  // Cart picture: the single can, or the carrier / box for 6- and 12-packs.
+  const lineImg = (fid, pack) => pack === '1' ? `${IMG}card-${fid}.webp` : `${IMG}pack${pack}-${fid}.webp`;
+  // The promo's free 6-pack, shown as a $0.00 cart item with a flavor picker.
+  const freeLine = (lines, t) => {
+    if (!LB.promo.applied() || t.sub < LB.PROMO.min) return '';
     const fid = LB.promo.fid(lines);
     const opts = Object.keys(LB.FLAVORS).map((f) => `<option value="${f}"${f === fid ? ' selected' : ''}>${LB.FLAVORS[f].name}</option>`).join('');
-    return `<div class="sum-row free"><span>Free 6-Pack</span><select data-act="promo-fid" aria-label="Free 6-pack flavor">${opts}</select><span>FREE</span></div>`;
+    return `<div class="cart-line-item free-item"><img src="${lineImg(fid, '6')}" alt="">` +
+      `<div><h3>${LB.FLAVORS[fid].name}</h3><small>6-Pack · Free with code ${LB.promo.current()}</small>` +
+      `<div class="line-controls"><select data-act="promo-fid" aria-label="Free 6-pack flavor">${opts}</select>` +
+      `<button class="remove" type="button" data-act="promo-off">Remove</button></div></div>` +
+      `<span class="line-price"><s>${money(packOf('6').price)}</s>${money(0)}</span></div>`;
   };
   const promoInput = () => LB.promo.applied() ? '' :
     `<div class="promo-row"><input id="promo-in" placeholder="Promo code" autocomplete="off" aria-label="Promo code"><button type="button" data-act="promo">Apply</button></div><p class="promo-msg" id="promo-msg" aria-live="polite"></p>`;
@@ -161,7 +173,12 @@
       if (act === 'done') { view = 'cart'; LB.closeCart(); }
       if (act === 'promo') {
         const inp = $('#promo-in', drawer), val = inp ? inp.value : '';
-        if (LB.promo.apply(val)) { paintDrawer(); LB.toast('Promo code applied'); }
+        if (LB.promo.apply(val)) {
+          paintDrawer();
+          LB.toast('Promo code applied');
+          const free = $('.free-item', drawer);           // show the new free item
+          if (free) free.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+        }
         else {
           const m = $('#promo-msg', drawer);
           if (m) { m.className = 'promo-msg bad'; m.textContent = val.trim() ? 'That code is not valid.' : 'Enter a promo code first.'; }
@@ -170,7 +187,7 @@
       if (act === 'promo-off') { LB.promo.remove(); paintDrawer(); }
     });
     drawer.addEventListener('change', (e) => {
-      if (e.target.matches('[data-act="promo-fid"]')) LB.promo.setFid(e.target.value);
+      if (e.target.matches('[data-act="promo-fid"]')) { LB.promo.setFid(e.target.value); paintDrawer(); }
     });
     drawer.addEventListener('keydown', (e) => {
       if (e.key === 'Enter' && e.target.id === 'promo-in') { e.preventDefault(); const b = $('[data-act="promo"]', drawer); if (b) b.click(); }
@@ -220,7 +237,7 @@
           <p class="demo-pay">Demo store: no card is needed and nothing is charged.</p>
         </form>`;
       foot.innerHTML = promoInput() + `<div class="sum-row"><span>Subtotal</span><span>${money(t.sub)}</span></div>` +
-        freePackRows(lines, t) +
+        freePackRows(lines, t, true) +
         `<div class="sum-row"><span>Shipping</span><span>${t.ship ? money(t.ship) : 'Free'}</span></div>` +
         `<div class="sum-row total"><span>Total</span><span>${money(t.total)}</span></div>` +
         `<button class="primary-btn" type="submit" form="checkout-form">Place order <span class="plus-icon">→</span></button>`;
@@ -234,12 +251,12 @@
     }
     body.innerHTML = lines.map((l, i) => {
       const f = LB.FLAVORS[l.fid], p = packOf(l.pack);
-      return `<div class="cart-line-item"><img src="${IMG}card-${l.fid}.webp" alt="">` +
+      return `<div class="cart-line-item"><img src="${lineImg(l.fid, l.pack)}" alt="">` +
         `<div><h3>${f.name}</h3><small>${p.label} · ${money(p.price)}</small>` +
         `<div class="line-controls"><button type="button" data-act="dec" data-i="${i}" aria-label="One less">−</button><span>${l.qty}</span>` +
         `<button type="button" data-act="inc" data-i="${i}" aria-label="One more">+</button><button class="remove" type="button" data-act="remove" data-i="${i}">Remove</button></div></div>` +
         `<span class="line-price">${money(p.price * l.qty)}</span></div>`;
-    }).join('');
+    }).join('') + freeLine(lines, t);
     foot.innerHTML = promoInput() + `<div class="sum-row"><span>Subtotal</span><span>${money(t.sub)}</span></div>` +
       freePackRows(lines, t) +
       `<div class="sum-row"><span>Shipping</span><span>${t.ship ? money(t.ship) : 'Free'}</span></div>` +

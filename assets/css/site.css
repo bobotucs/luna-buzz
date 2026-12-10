@@ -916,6 +916,29 @@ body[data-pack="6"] .main-product-3d, body[data-pack="12"] .main-product-3d { op
 .line-controls button { width: 28px; height: 28px; border-radius: 50%; border: 0; background: rgba(255, 255, 255, 0.1); cursor: pointer; }
 .line-controls .remove { width: auto; padding: 0 0.6rem; border-radius: 99px; font-size: 0.72rem; color: var(--muted-color); background: none; text-decoration: underline; }
 .line-price { font: 700 0.95rem var(--font-display); }
+.line-price s { display: block; font-size: 0.72rem; font-weight: 500; color: var(--muted-color); text-align: right; }
+.free-item h3::after {
+    content: 'FREE';
+    margin-left: 0.45rem;
+    padding: 0.1rem 0.45rem;
+    border-radius: 99px;
+    background: rgba(134, 239, 172, 0.16);
+    color: #86efac;
+    font: 800 0.62rem var(--font-main);
+    letter-spacing: 0.08em;
+    vertical-align: 0.15em;
+}
+.free-item .line-price { color: #86efac; }
+.free-item select {
+    padding: 0.2rem 0.4rem;
+    border-radius: 8px;
+    border: 1px solid rgba(134, 239, 172, 0.4);
+    background: rgba(0, 0, 0, 0.3);
+    color: #fff;
+    font: inherit;
+    font-size: 0.75rem;
+}
+.free-item select option { color: #111; }
 .cart-foot { padding: 1.1rem 1.5rem 1.5rem; border-top: 1px solid rgba(255, 255, 255, 0.1); display: grid; gap: 0.5rem; }
 .sum-row { display: flex; justify-content: space-between; font-size: 0.85rem; color: var(--muted-color); }
 .sum-row.total { color: #fff; font: 800 1.1rem var(--font-display); padding-top: 0.3rem; }
