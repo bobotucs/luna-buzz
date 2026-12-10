@@ -87,7 +87,8 @@
     { name: 'Vitamin C + B vitamins', role: 'Vitamins', note: 'Vitamin C, B2, B3, B5 and B6.' },
     { name: 'Citric acid', role: 'Acid', note: 'The bright, tangy edge.' },
     { name: 'Natural flavors', role: 'Flavor', note: flavorNote },
-    { name: 'Sucralose + acesulfame K', role: 'Sweetener', note: 'Zero-calorie sweeteners, so there is no sugar at all.' },
+    { name: 'Aspartame', role: 'Sweetener', note: 'About 200 times sweeter than sugar, so just a tiny amount sweetens the whole can. It is not a sugar, and so little is used that it adds almost no calories, which is how the can stays zero sugar. Phenylketonurics: contains phenylalanine.' },
+    { name: 'Sucralose + acesulfame K', role: 'Sweetener', note: 'Zero-calorie sweeteners that round out the sweetness, with no sugar at all.' },
   ];
   const nutrition = [
     ['Calories', '0'],
@@ -104,7 +105,7 @@
   ];
   const recipe = (tagline, flavorNote) => ({
     tagline,
-    sweeteners: 'Sucralose + Acesulfame K',
+    sweeteners: 'aspartame, sucralose + ace-K',
     items: base(flavorNote),
     nutrition,
     warning: 'Not recommended for children, pregnant or nursing women, or people sensitive to caffeine.',
