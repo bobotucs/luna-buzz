@@ -20,7 +20,7 @@
     },
 
     ingredients() {
-      const title = $('#flavor-title'), tagline = $('#flavor-tagline'), nutri = $('#nutri'), refs = $('#refs');
+      const title = $('#flavor-title'), tagline = $('#flavor-tagline'), nutri = $('#nutri');
       const list = $('#ing-list'), count = $('#ing-count');
       function render(fid) {
         const f = LB.FLAVORS[fid], d = LB.INGREDIENTS[fid];
@@ -30,8 +30,6 @@
           '<div class="nutri-head"><h3>Nutrition Facts</h3><span>per 12 fl oz can</span></div>' +
           d.nutrition.map(([k, v]) => `<div class="nutri-row"><b>${k}</b><span>${v}</span></div>`).join('') +
           `<div class="nutri-foot"><span>Sweetened with ${d.sweeteners}.</span><span>${d.warning}</span></div>`;
-        refs.innerHTML = '<span class="panel-title">Formula modeled on</span>' +
-          d.refs.map((r) => `<span><strong>${r.name}:</strong> ${r.detail}</span>`).join('');
         list.innerHTML = d.items.map((it, i) =>
           `<div class="ing-item"><span class="ing-num">${String(i + 1).padStart(2, '0')}</span>` +
           `<span class="ing-name">${it.name}</span><span class="ing-role">${it.role}</span>` +
@@ -39,7 +37,7 @@
         count.textContent = `${d.items.length} ingredients`;
       }
       render(scene.flavor());
-      const swap = [title, tagline, nutri, refs, list];
+      const swap = [title, tagline, nutri, list];
       LB.pageSwitch = (fid) => scene.switchFlavor(fid, {
         onStart: () => gsap.to(swap, { opacity: 0, y: 10, duration: 0.32, stagger: 0.04, ease: 'power2.in' }),
         onPeak: () => {

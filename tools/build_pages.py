@@ -267,7 +267,6 @@ ing_main = f'''    <main class="hero">
                 <h1 class="main-title title-sm reveal" id="flavor-title" style="--d:0" data-keepout><span class="outline">Diet</span><br>Classic</h1>
                 <p class="flavor-tagline reveal" id="flavor-tagline" style="--d:1" data-keepout></p>
                 <div class="nutri panel reveal" id="nutri" style="--d:2" data-keepout></div>
-                <div class="refs reveal" id="refs" style="--d:3" data-keepout></div>
             </div>
             <div class="hero-right">
 {carousel(prices=False)}                <div class="ing-panel panel reveal" style="--d:2" data-keepout>

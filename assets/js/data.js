@@ -72,8 +72,8 @@
   ];
 
   /*
-   * Ingredients. Every flavor shares one energy formula modeled on CELSIUS Original
-   * (200 mg caffeine, taurine, green tea, ginger, guaraná, B vitamins, vitamin C), tuned to
+   * Ingredients. Every flavor shares one energy formula
+   * (200 mg caffeine, taurine, green tea, ginger, guaraná, B vitamins, vitamin C) with
    * 0 calories and 0 sugar. Values are per 12 fl oz (355 mL) can.
    */
   const base = (flavorNote) => [
@@ -88,7 +88,6 @@
     { name: 'Citric acid', role: 'Acid', note: 'The bright, tangy edge.' },
     { name: 'Natural flavors', role: 'Flavor', note: flavorNote },
     { name: 'Aspartame', role: 'Sweetener', note: 'About 200 times sweeter than sugar, so just a tiny amount sweetens the whole can. It is not a sugar, and so little is used that it adds almost no calories, which is how the can stays zero sugar. Phenylketonurics: contains phenylalanine.' },
-    { name: 'Sucralose + acesulfame K', role: 'Sweetener', note: 'Zero-calorie sweeteners that round out the sweetness, with no sugar at all.' },
   ];
   const nutrition = [
     ['Calories', '0'],
@@ -99,17 +98,12 @@
     ['Protein', '0 g'],
     ['Caffeine', '200 mg'],
   ];
-  const refs = [
-    { name: 'CELSIUS Original (US)', detail: '200 mg caffeine per can. Ingredients include carbonated water, citric acid, taurine, green tea, caffeine, calcium carbonate, vitamin C, glucuronolactone, sucralose, acesulfame K, B vitamins (B5, B3, B6, B2) and ginger; related flavors add guaraná and green tea extract. About 10 calories per 12 fl oz.' },
-    { name: 'Our tweak', detail: 'Same energy formula with 0 calories and 0 sugar.' },
-  ];
   const recipe = (tagline, flavorNote) => ({
     tagline,
-    sweeteners: 'aspartame, sucralose + ace-K',
+    sweeteners: 'aspartame',
     items: base(flavorNote),
     nutrition,
     warning: 'Not recommended for children, pregnant or nursing women, or people sensitive to caffeine.',
-    refs,
   });
   LB.INGREDIENTS = {
     classic: recipe('Sweet-tart cherry candy with a clean 200 mg kick. Zero sugar, zero calories.', 'Ripe cherry and a candy-shop finish.'),
