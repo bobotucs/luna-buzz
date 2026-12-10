@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en" data-flavor="classic">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>About Us | Luna Buzz</title>
+    <meta name="description" content="Luna Buzz is made by college students who want affordable, zero sugar energy drinks.">
+    <meta name="theme-color" content="#022b22">
+    <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+    <script>try{var h=document.documentElement,f=localStorage.getItem('lb-flavor');if(['classic','blue','strawberry','grape'].indexOf(f)>-1)h.dataset.flavor=f;var d=sessionStorage.getItem('lb-enter');if(d){h.classList.add('enter-'+d);sessionStorage.removeItem('lb-enter');}}catch(e){}</script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="preconnect" href="https://api.getlayers.ai" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700;800;900&family=Inter:wght@400;500;600&family=Manrope:wght@400;500;700&family=Galada&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="assets/css/site.css">
+    <script type="module" src="https://unpkg.com/@google/model-viewer@4.4.0/dist/model-viewer.min.js"></script>
+</head>
+<body data-page="about">
+    <div id="bubbles-container" aria-hidden="true"></div>
+    <div class="leaves-container" aria-hidden="true">
+        <model-viewer class="leaf" style="--x:15%;--y:10%;--s:60" data-src="https://api.getlayers.ai/storage/v1/object/public/public/assets/soda-14ff8a788d/leaves.glb" environment-image="neutral" exposure="1.0" interaction-prompt="none" camera-orbit="45deg 75deg 105%"></model-viewer>
+        <model-viewer class="leaf" style="--x:80%;--y:40%;--s:140;opacity:0.4" data-src="https://api.getlayers.ai/storage/v1/object/public/public/assets/soda-14ff8a788d/leaves.glb" environment-image="neutral" exposure="1.0" interaction-prompt="none" camera-orbit="-30deg 60deg 105%"></model-viewer>
+        <model-viewer class="leaf" style="--x:75%;--y:70%;--s:80" data-src="https://api.getlayers.ai/storage/v1/object/public/public/assets/soda-14ff8a788d/leaves.glb" environment-image="neutral" exposure="1.0" interaction-prompt="none" camera-orbit="120deg 85deg 105%"></model-viewer>
+        <model-viewer class="leaf" style="--x:20%;--y:85%;--s:120;opacity:0.3" data-src="https://api.getlayers.ai/storage/v1/object/public/public/assets/soda-14ff8a788d/leaves.glb" environment-image="neutral" exposure="1.0" interaction-prompt="none" camera-orbit="10deg 45deg 105%"></model-viewer>
+    </div>
+    <div class="berries-container-bg" aria-hidden="true">
+        <model-viewer class="berry" style="--x:12%;--y:30%;--s:150;--op:0.9" environment-image="neutral" exposure="1.05" interaction-prompt="none" camera-orbit="45deg 120deg 105%"></model-viewer>
+        <model-viewer class="berry" style="--x:88%;--y:28%;--s:160;--op:0.9" environment-image="neutral" exposure="1.05" interaction-prompt="none" camera-orbit="200deg 90deg 105%"></model-viewer>
+        <model-viewer class="berry" style="--x:10%;--y:78%;--s:130;--op:0.75" environment-image="neutral" exposure="1.05" interaction-prompt="none" camera-orbit="-45deg 160deg 105%"></model-viewer>
+        <model-viewer class="berry" style="--x:90%;--y:80%;--s:140;--op:0.75" environment-image="neutral" exposure="1.05" interaction-prompt="none" camera-orbit="80deg 75deg 105%"></model-viewer>
+    </div>
+    <header class="header">
+        <a class="logo" href="index.html" aria-label="Luna Buzz home" data-keepout>
+            <svg viewBox="0 0 32 32" aria-hidden="true">
+                <defs><radialGradient id="lbMoon" cx="35%" cy="30%" r="80%"><stop offset="0" stop-color="#f4f4f5"/><stop offset=".6" stop-color="#c4c4c8"/><stop offset="1" stop-color="#8a8a90"/></radialGradient></defs>
+                <circle cx="16" cy="16" r="13" fill="url(#lbMoon)"/>
+                <circle cx="11.2" cy="11.6" r="2.7" fill="#a1a1a7"/>
+                <circle cx="19.6" cy="18.6" r="3.5" fill="#a1a1a7"/>
+                <circle cx="12.6" cy="21.4" r="1.7" fill="#a1a1a7"/>
+                <circle cx="20.4" cy="10.4" r="1.3" fill="#a1a1a7"/>
+            </svg>
+            <span>Luna Buzz</span>
+        </a>
+        <nav class="nav glass" aria-label="Main" data-keepout>
+            <a href="index.html" class="nav-item">Home</a>
+            <a href="about.html" class="nav-item active" aria-current="page">About</a>
+            <a href="ingredients.html" class="nav-item">Ingredients</a>
+            <a href="shop.html" class="nav-item">Shop</a>
+            <a href="reviews.html" class="nav-item">Reviews</a>
+            <a href="contact.html" class="nav-item nav-contact">Contact</a>
+        </nav>
+        <div class="header-actions" data-keepout>
+            <button class="cart-btn" type="button" aria-label="Open cart"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h2.2l2.3 10.4a1.2 1.2 0 0 0 1.2.9h8.7a1.2 1.2 0 0 0 1.2-.9L20.5 8H6.1"/><circle cx="9.5" cy="19.5" r="1.4"/><circle cx="17" cy="19.5" r="1.4"/></svg><span class="cart-badge" hidden>0</span></button>
+            <a href="contact.html" class="contact-btn">Contact Us</a>
+            <button class="menu-btn" type="button" aria-label="Menu" aria-expanded="false"><span></span></button>
+        </div>
+    </header>
+    <main class="hero about">
+        <div class="about-stage">
+            <div class="orbit" aria-hidden="false">
+                    <img class="orbit-can" src="assets/img/card-classic.webp" alt="Cherry Candy can" width="512" height="512" decoding="async">
+                    <img class="orbit-can" src="assets/img/card-blue.webp" alt="Blueberry Rush can" width="512" height="512" decoding="async">
+                    <img class="orbit-can" src="assets/img/card-strawberry.webp" alt="Strawbelicious can" width="512" height="512" decoding="async">
+                    <img class="orbit-can" src="assets/img/card-grape.webp" alt="Grape-tastic can" width="512" height="512" decoding="async">
+            </div>
+            <div class="about-copy" data-keepout>
+                <h1 class="main-title title-sm reveal" style="--d:0"><span class="outline">About</span><br>Us</h1>
+                <p class="about-lead reveal" style="--d:1">We’re college students who got tired of paying five dollars for an energy drink
+                    loaded with sugar. So we made our own.</p>
+                <p class="about-text reveal" style="--d:2">Luna Buzz gives you 200&nbsp;mg of clean caffeine, zero sugar and zero calories
+                    in four flavors we actually love, at a price that fits a student budget.</p>
+                <ul class="about-facts reveal" style="--d:3">
+                    <li><b>$2.99</b><span>a can</span></li>
+                    <li><b>0 g</b><span>sugar</span></li>
+                    <li><b>200 mg</b><span>caffeine</span></li>
+                </ul>
+                <a class="primary-btn reveal" style="--d:4" href="shop.html">Shop the flavors <span class="plus-icon">+</span></a>
+            </div>
+        </div>
+    </main>
+    <a class="page-next" href="ingredients.html">Next: Ingredients <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+    <div class="toast" role="status" aria-live="polite"></div>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script src="assets/js/data.js"></script>
+    <script src="assets/js/fruit-models.js"></script>
+    <script src="assets/js/site.js"></script>
+    <script src="assets/js/pages.js"></script>
+</body>
+</html>

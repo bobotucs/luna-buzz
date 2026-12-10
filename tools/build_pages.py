@@ -14,7 +14,7 @@ MODEL_VIEWER = 'https://unpkg.com/@google/model-viewer@4.4.0/dist/model-viewer.m
 
 FLAVORS = [('classic', 'Cherry Candy'), ('blue', 'Blueberry Rush'), ('strawberry', 'Strawbelicious'), ('grape', 'Grape-tastic')]
 DOTS = ['#34c77b', '#3b8be0', '#f05c7c', '#9b6be0']
-NEXT_PAGE = {'ingredients': ('shop.html', 'Shop'), 'shop': ('reviews.html', 'Reviews'), 'reviews': ('contact.html', 'Contact')}
+NEXT_PAGE = {'about': ('ingredients.html', 'Ingredients'), 'ingredients': ('shop.html', 'Shop'), 'shop': ('reviews.html', 'Reviews'), 'reviews': ('contact.html', 'Contact')}
 
 
 def icon(path, width='2.4'):
@@ -90,6 +90,7 @@ def header(active):
         </a>
         <nav class="nav glass" aria-label="Main" data-keepout>
             {item('home', 'index.html', 'Home')}
+            {item('about', 'about.html', 'About')}
             {item('ingredients', 'ingredients.html', 'Ingredients')}
             {item('shop', 'shop.html', 'Shop')}
             {item('reviews', 'reviews.html', 'Reviews')}
@@ -349,6 +350,33 @@ rev_main = f'''    <main class="hero">
 '''
 
 # ---------------- Contact ----------------
+# ---------------- About ----------------
+about_free = [(12, 30, 150), (88, 28, 160), (10, 78, 130), (90, 80, 140)]
+orbit_cans = '\n'.join(
+    f'                    <img class="orbit-can" src="assets/img/card-{fid}.webp" alt="{name} can" width="512" height="512" decoding="async">'
+    for fid, name in FLAVORS)
+about_main = f'''    <main class="hero about">
+        <div class="about-stage">
+            <div class="orbit" aria-hidden="false">
+{orbit_cans}
+            </div>
+            <div class="about-copy" data-keepout>
+                <h1 class="main-title title-sm reveal" style="--d:0"><span class="outline">About</span><br>Us</h1>
+                <p class="about-lead reveal" style="--d:1">We’re college students who got tired of paying five dollars for an energy drink
+                    loaded with sugar. So we made our own.</p>
+                <p class="about-text reveal" style="--d:2">Luna Buzz gives you 200&nbsp;mg of clean caffeine, zero sugar and zero calories
+                    in four flavors we actually love, at a price that fits a student budget.</p>
+                <ul class="about-facts reveal" style="--d:3">
+                    <li><b>$2.99</b><span>a can</span></li>
+                    <li><b>0 g</b><span>sugar</span></li>
+                    <li><b>200 mg</b><span>caffeine</span></li>
+                </ul>
+                <a class="primary-btn reveal" style="--d:4" href="shop.html">Shop the flavors <span class="plus-icon">+</span></a>
+            </div>
+        </div>
+    </main>
+'''
+
 con_free = [(41, 27, 190), (45, 78, 160), (88, 14, 130), (64, 93, 120), (31, 93, 110), (70, 11, 100), (86, 94, 110)]
 mail_icon = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m4 7 8 6 8-6"/></svg>'
 clock_icon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>'
@@ -412,6 +440,8 @@ if __name__ == '__main__':
                'What goes into every Luna Buzz energy drink: caffeine, botanicals, vitamins and nutrition facts.', scene(), ing_main, True)
     write_page('shop.html', 'shop', 'Shop | Luna Buzz',
                'Shop every Luna Buzz flavor by the can, 6-pack or 12-pack.', scene(packs=True), shop_main, True)
+    write_page('about.html', 'about', 'About Us | Luna Buzz',
+               'Luna Buzz is made by college students who want affordable, zero sugar energy drinks.', scene(can=False, free=about_free), about_main, False)
     write_page('reviews.html', 'reviews', 'Reviews | Luna Buzz',
                'What people are saying about Luna Buzz zero sugar energy drinks.', scene(can=False, free=rev_free), rev_main, False)
     write_page('contact.html', 'contact', 'Contact | Luna Buzz',

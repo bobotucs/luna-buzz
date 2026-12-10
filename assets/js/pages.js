@@ -197,6 +197,55 @@
       requestAnimationFrame(tick);
     },
 
+    about() {
+      // The four cans circle the story like moons. The path is a rounded square sized from the text,
+      // so cans pass above, below and beside it without ever covering it. Front = bigger and brighter.
+      const cans = $$('.orbit-can'), orbit = $('.orbit'), copy = $('.about-copy');
+      const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+      const sgnPow = (v, p) => Math.sign(v) * Math.pow(Math.abs(v), p);
+      let G = null;
+      const layout = () => {
+        const o = orbit.getBoundingClientRect();
+        if (LB.isStacked()) {                         // phones: the ring sits above the text
+          const canH = Math.min(o.height * 0.62, 140);
+          G = { cx: o.width / 2, cy: o.height / 2, canH, rx: o.width / 2 - canH * 0.35, top: o.height / 2 - canH * 0.3, bot: o.height / 2 - canH * 0.42, p: 1 };
+        } else {
+          const r = copy.getBoundingClientRect();
+          const above = r.top - 92, below = innerHeight - r.bottom - 10;
+          const canH = Math.max(90, Math.min(240, innerHeight * 0.26, (above - 12) / 0.62, below - 12));
+          const canW = canH * 0.56;
+          G = {
+            cx: r.left + r.width / 2 - o.left, cy: r.top + r.height / 2 - o.top, canH,
+            rx: Math.min(innerWidth / 2 - canW / 2 - 16, r.width / 2 + canW * 0.75 + 70),
+            top: r.height / 2 + canH * 0.31 + 18, bot: r.height / 2 + canH * 0.5 + 18, p: 0.4,
+          };
+        }
+        cans.forEach((c) => { c.style.width = (G.canH / 0.9).toFixed(0) + 'px'; });
+      };
+      layout();
+      window.addEventListener('resize', layout);
+      (document.fonts ? document.fonts.ready : Promise.resolve()).then(layout);
+      let angle = Math.PI / 4, last = performance.now();
+      const frame = (now) => {
+        const dt = Math.min(64, now - last);
+        last = now;
+        angle += dt * (reduced.matches ? 0.00006 : 0.00032);
+        const look = scene.look();
+        cans.forEach((c, i) => {
+          const a = angle + (i / cans.length) * Math.PI * 2;
+          const sn = Math.sin(a), depth = (sn + 1) / 2;        // 0 = back (top), 1 = front (bottom)
+          const x = G.cx + sgnPow(Math.cos(a), G.p) * G.rx + look.x * 40 * (depth - 0.5);
+          const y = G.cy + sgnPow(sn, G.p) * (sn > 0 ? G.bot : G.top) + look.y * 24 * (depth - 0.5);
+          const s = 0.62 + depth * 0.38;
+          c.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -50%) scale(${s.toFixed(3)}) rotate(${(Math.cos(a) * -10).toFixed(2)}deg)`;
+          c.style.zIndex = depth > 0.5 ? 3 : 1;
+          c.style.filter = `drop-shadow(0 ${(10 + depth * 20).toFixed(0)}px ${(18 + depth * 18).toFixed(0)}px rgba(0,0,0,.45)) brightness(${(0.6 + depth * 0.4).toFixed(2)})`;
+        });
+        requestAnimationFrame(frame);
+      };
+      requestAnimationFrame(frame);
+    },
+
     contact() {
       const email = LB.CONTACT_EMAIL;
       $$('[data-email]').forEach((a) => { a.textContent = email; a.href = 'mailto:' + email; });

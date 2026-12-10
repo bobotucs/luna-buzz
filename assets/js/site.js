@@ -196,9 +196,9 @@
   LB.cart.render(false);
 
   /* ---------- page navigation with directional transitions ---------- */
-  const DECK = ['home', 'ingredients', 'shop', 'reviews', 'contact'];
-  const DECK_URL = { home: 'index.html', ingredients: 'ingredients.html', shop: 'shop.html', reviews: 'reviews.html', contact: 'contact.html' };
-  const DECK_NAME = { home: 'Home', ingredients: 'Ingredients', shop: 'Shop', reviews: 'Reviews', contact: 'Contact' };
+  const DECK = ['home', 'about', 'ingredients', 'shop', 'reviews', 'contact'];
+  const DECK_URL = { home: 'index.html', about: 'about.html', ingredients: 'ingredients.html', shop: 'shop.html', reviews: 'reviews.html', contact: 'contact.html' };
+  const DECK_NAME = { home: 'Home', about: 'About', ingredients: 'Ingredients', shop: 'Shop', reviews: 'Reviews', contact: 'Contact' };
   let leaving = false;
   LB.go = function (href, dir) {
     if (leaving) return true;
@@ -684,7 +684,7 @@
     const moveDir = (d) => (mode === 'swipe' ? (d > 0 ? 'left' : 'right') : d > 0 ? 'down' : 'up');
     if (page === 'home') {
       const i = ORDER.indexOf(LB.scene.flavor());
-      if (dir > 0) return i < ORDER.length - 1 ? LB.requestFlavor(ORDER[i + 1]) : LB.go(DECK_URL.ingredients, moveDir(1));
+      if (dir > 0) return i < ORDER.length - 1 ? LB.requestFlavor(ORDER[i + 1]) : LB.go(DECK_URL[DECK[1]], moveDir(1));
       return i > 0 ? LB.requestFlavor(ORDER[i - 1]) : false;
     }
     const k = DECK.indexOf(page);
