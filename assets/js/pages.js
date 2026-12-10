@@ -121,6 +121,79 @@
         setTimeout(drift, 3500 + Math.random() * 4000);
       };
       setTimeout(drift, 3000);
+
+      /* --- free 6-pack offer: shows once per visit, until the shopper has their code --- */
+      const offer = () => {
+        let shown = false;
+        try { shown = sessionStorage.getItem('lb-offer-shown') === '1' || localStorage.getItem('lb-offer-claimed') === '1'; } catch (e) { /* ignore */ }
+        if (shown || LB.promo.applied()) return;
+        const P = LB.PROMO, fid = LB.currentFlavor();
+        const m = document.createElement('div');
+        m.className = 'promo-modal';
+        m.setAttribute('data-noswipe', '');
+        m.innerHTML = `<div class="promo-scrim"></div>
+          <div class="promo-card" role="dialog" aria-modal="true" aria-labelledby="offer-title">
+            <button class="promo-close" type="button" aria-label="Close">✕</button>
+            <img class="promo-pack" src="assets/img/pack6-${fid}.webp" alt="" width="512" height="512">
+            <div class="panel-title">Limited time</div>
+            <h2 id="offer-title">Get a <em>free 6-pack</em></h2>
+            <div class="offer-body">
+              <p>Spend $${P.min} or more and we'll add a 6-pack of any flavor, free. Enter your email to get your code, then paste it at checkout.</p>
+              <form class="offer-form" novalidate>
+                <div class="field"><label for="offer-email">Email</label><input id="offer-email" name="email" type="email" autocomplete="email" placeholder="you@school.edu" required></div>
+                <button class="primary-btn" type="submit">Send my code <span class="plus-icon">→</span></button>
+              </form>
+            </div>
+            <button class="promo-skip" type="button">No thanks</button>
+          </div>`;
+        document.body.appendChild(m);
+        const card = $('.promo-card', m), prevFocus = document.activeElement;
+        const close = () => {
+          m.classList.remove('open');
+          document.removeEventListener('keydown', onKey);
+          setTimeout(() => m.remove(), 450);
+          if (prevFocus && prevFocus.focus) prevFocus.focus();
+        };
+        const onKey = (e) => {
+          if (e.key === 'Escape') close();
+          if (e.key === 'Tab') {                         // keep focus inside the pop-up
+            const f = $$('button, input', card).filter((el) => el.offsetParent);
+            if (!f.length) return;
+            if (e.shiftKey && document.activeElement === f[0]) { e.preventDefault(); f[f.length - 1].focus(); }
+            else if (!e.shiftKey && document.activeElement === f[f.length - 1]) { e.preventDefault(); f[0].focus(); }
+          }
+        };
+        document.addEventListener('keydown', onKey);
+        $('.promo-scrim', m).addEventListener('click', close);
+        $('.promo-close', m).addEventListener('click', close);
+        $('.promo-skip', m).addEventListener('click', close);
+        $('.offer-form', m).addEventListener('submit', (e) => {
+          e.preventDefault();
+          const inp = $('#offer-email', m);
+          if (!inp.checkValidity()) { inp.reportValidity(); return; }
+          try { localStorage.setItem('lb-offer-claimed', '1'); } catch (err) { /* ignore */ }
+          const safe = inp.value.trim().replace(/[<>&"]/g, '');
+          $('.offer-body', m).innerHTML = `<p>You're in, <b>${safe}</b>. Here's your code. Paste it at checkout on any order of $${P.min} or more.</p>
+            <div class="promo-code"><code>${P.code}</code><button type="button" class="copy-code">Copy</button></div>`;
+          $('.promo-skip', m).remove();
+          const go = document.createElement('button');
+          go.className = 'primary-btn';
+          go.type = 'button';
+          go.innerHTML = 'Start shopping <span class="plus-icon">→</span>';
+          go.addEventListener('click', close);
+          card.appendChild(go);
+          $('.copy-code', m).addEventListener('click', (ev) => {
+            const b = ev.currentTarget;
+            const done = () => { b.textContent = 'Copied'; LB.toast('Code copied'); };
+            if (navigator.clipboard) navigator.clipboard.writeText(P.code).then(done, () => { b.textContent = 'Select it'; });
+            else b.textContent = 'Select it';
+          });
+          go.focus();
+        });
+        try { sessionStorage.setItem('lb-offer-shown', '1'); } catch (e) { /* ignore */ }
+        requestAnimationFrame(() => { m.classList.add('open'); setTimeout(() => $('#offer-email', m).focus({ preventScroll: true }), 350); });
+      };
+      setTimeout(offer, 1400);
       const render = (fid) => { const f = LB.FLAVORS[fid]; name.textContent = f.name; desc.textContent = f.blurb; paintLive(); };
       const renderCart = (t) => {
         cartLine.innerHTML = t.count

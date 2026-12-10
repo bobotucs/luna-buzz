@@ -285,6 +285,10 @@ shop_main = f'''    <main class="hero">
             <div class="hero-left">
                 <h1 class="main-title reveal" style="--d:0" data-keepout><span class="outline">Stock</span><br>Up</h1>
                 <div class="shop-panel panel reveal" style="--d:1" data-keepout>
+                    <p class="shop-live">
+                        <span class="live-chip"><i class="live-dot" aria-hidden="true"></i><b id="live-view">7</b> viewing now</span>
+                        <span class="live-chip"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2.4 10.2a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 2-1.5L21 8H6.2"/><circle cx="10" cy="20" r="1.4"/><circle cx="17" cy="20" r="1.4"/></svg><b id="live-cart">12</b> have it in their cart</span>
+                    </p>
                     <div class="shop-head">
                         <div>
                             <div class="shop-name" id="shop-name"></div>
@@ -307,10 +311,6 @@ shop_main = f'''    <main class="hero">
                             <span class="plus-icon">+</span>
                         </button>
                     </div>
-                    <p class="shop-live" aria-live="off">
-                        <span><i class="live-dot" aria-hidden="true"></i><b id="live-view">7</b> people viewing right now</span>
-                        <span><b id="live-cart">12</b> have this in their cart</span>
-                    </p>
                     <div class="cart-line" id="cart-line"></div>
                 </div>
             </div>

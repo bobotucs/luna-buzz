@@ -48,6 +48,34 @@
   const money = (n) => '$' + n.toFixed(2);
   LB.money = money;
   const packOf = (id) => LB.PACKS.find((p) => p.id === id) || LB.PACKS[0];
+
+  /* ---------- promo: free 6-pack with a $20+ order ---------- */
+  LB.PROMO = { code: 'BUZZ6FREE', min: 20 };
+  const PROMO_KEY = 'lb-promo', PROMO_FID = 'lb-promo-fid';
+  const store = {
+    get: (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    set: (k, v) => { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { /* ignore */ } },
+  };
+  LB.promo = {
+    applied: () => store.get(PROMO_KEY) === LB.PROMO.code,
+    apply: (code) => { const ok = String(code || '').trim().toUpperCase() === LB.PROMO.code; if (ok) store.set(PROMO_KEY, LB.PROMO.code); return ok; },
+    remove: () => { store.set(PROMO_KEY, null); store.set(PROMO_FID, null); },
+    // the free pack's flavor: picked by the shopper, else the first flavor in the cart
+    fid: (lines) => { const f = store.get(PROMO_FID); return LB.FLAVORS[f] ? f : (lines[0] ? lines[0].fid : 'classic'); },
+    setFid: (f) => store.set(PROMO_FID, f),
+  };
+  const freePackRows = (lines, t) => {
+    if (!LB.promo.applied()) return '';
+    if (t.sub < LB.PROMO.min) {
+      return `<p class="promo-msg">Code ${LB.PROMO.code} saved. Add ${money(LB.PROMO.min - t.sub)} more to get your free 6-pack. ` +
+        `<button class="x" type="button" data-act="promo-off">Remove</button></p>`;
+    }
+    const fid = LB.promo.fid(lines);
+    const opts = Object.keys(LB.FLAVORS).map((f) => `<option value="${f}"${f === fid ? ' selected' : ''}>${LB.FLAVORS[f].name}</option>`).join('');
+    return `<div class="sum-row free"><span>Free 6-Pack</span><select data-act="promo-fid" aria-label="Free 6-pack flavor">${opts}</select><span>FREE</span></div>`;
+  };
+  const promoInput = () => LB.promo.applied() ? '' :
+    `<div class="promo-row"><input id="promo-in" placeholder="Promo code" autocomplete="off" aria-label="Promo code"><button type="button" data-act="promo">Apply</button></div><p class="promo-msg" id="promo-msg" aria-live="polite"></p>`;
   LB.cart = {
     lines() {
       try { const v = JSON.parse(localStorage.getItem(CART_KEY)); return Array.isArray(v) ? v.filter((l) => LB.FLAVORS[l.fid] && l.qty > 0) : []; } catch (e) { return []; }
@@ -110,16 +138,34 @@
       if (act === 'back') { view = 'cart'; paintDrawer(); }
       if (act === 'shop') { LB.closeCart(); if (page !== 'shop') LB.go('shop.html', 'down'); }
       if (act === 'done') { view = 'cart'; LB.closeCart(); }
+      if (act === 'promo') {
+        const inp = $('#promo-in', drawer), val = inp ? inp.value : '';
+        if (LB.promo.apply(val)) { paintDrawer(); LB.toast('Promo code applied'); }
+        else {
+          const m = $('#promo-msg', drawer);
+          if (m) { m.className = 'promo-msg bad'; m.textContent = val.trim() ? 'That code is not valid.' : 'Enter a promo code first.'; }
+        }
+      }
+      if (act === 'promo-off') { LB.promo.remove(); paintDrawer(); }
+    });
+    drawer.addEventListener('change', (e) => {
+      if (e.target.matches('[data-act="promo-fid"]')) LB.promo.setFid(e.target.value);
+    });
+    drawer.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && e.target.id === 'promo-in') { e.preventDefault(); const b = $('[data-act="promo"]', drawer); if (b) b.click(); }
     });
     drawer.addEventListener('submit', (e) => {
       e.preventDefault();
       const form = e.target;
       if (!form.checkValidity()) { form.reportValidity(); return; }
-      const t = LB.cart.totals(LB.cart.lines());
+      const lines = LB.cart.lines();
+      const t = LB.cart.totals(lines);
+      const free = LB.promo.applied() && t.sub >= LB.PROMO.min ? LB.FLAVORS[LB.promo.fid(lines)].name : '';
       const order = 'LB-' + Math.random().toString(36).slice(2, 8).toUpperCase();
       const name = (new FormData(form).get('name') || '').toString().split(' ')[0];
       view = 'done';
-      drawer._done = { order, name, total: t.total, email: new FormData(form).get('email') };
+      drawer._done = { order, name, total: t.total, free, email: new FormData(form).get('email') };
+      if (free) LB.promo.remove();
       LB.cart.clear();
     });
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && drawer.classList.contains('open')) LB.closeCart(); });
@@ -131,7 +177,7 @@
       const d = drawer._done;
       head.textContent = 'Order placed';
       body.innerHTML = `<div class="order-done"><div class="tick">✓</div><h3>Thanks${d.name ? ', ' + d.name.replace(/[<>&"]/g, '') : ''}!</h3>` +
-        `<p>Order <b>${d.order}</b> for ${money(d.total)} is confirmed. This is a demo store, so nothing was charged and nothing will ship.</p></div>`;
+        `<p>Order <b>${d.order}</b> for ${money(d.total)} is confirmed${d.free ? `, plus a free ${d.free} 6-pack` : ''}. This is a demo store, so nothing was charged and nothing will ship.</p></div>`;
       foot.innerHTML = '<button class="primary-btn" type="button" data-act="done">Keep browsing <span class="plus-icon">→</span></button>';
       return;
     }
@@ -152,7 +198,8 @@
           <h3>Payment</h3>
           <p class="demo-pay">Demo store: no card is needed and nothing is charged.</p>
         </form>`;
-      foot.innerHTML = `<div class="sum-row"><span>Subtotal</span><span>${money(t.sub)}</span></div>` +
+      foot.innerHTML = promoInput() + `<div class="sum-row"><span>Subtotal</span><span>${money(t.sub)}</span></div>` +
+        freePackRows(lines, t) +
         `<div class="sum-row"><span>Shipping</span><span>${t.ship ? money(t.ship) : 'Free'}</span></div>` +
         `<div class="sum-row total"><span>Total</span><span>${money(t.total)}</span></div>` +
         `<button class="primary-btn" type="submit" form="checkout-form">Place order <span class="plus-icon">→</span></button>`;
@@ -172,7 +219,8 @@
         `<button type="button" data-act="inc" data-i="${i}" aria-label="One more">+</button><button class="remove" type="button" data-act="remove" data-i="${i}">Remove</button></div></div>` +
         `<span class="line-price">${money(p.price * l.qty)}</span></div>`;
     }).join('');
-    foot.innerHTML = `<div class="sum-row"><span>Subtotal</span><span>${money(t.sub)}</span></div>` +
+    foot.innerHTML = promoInput() + `<div class="sum-row"><span>Subtotal</span><span>${money(t.sub)}</span></div>` +
+      freePackRows(lines, t) +
       `<div class="sum-row"><span>Shipping</span><span>${t.ship ? money(t.ship) : 'Free'}</span></div>` +
       `<div class="sum-row total"><span>Total</span><span>${money(t.total)}</span></div>` +
       (t.ship ? `<p class="ship-note">Add ${money(30 - t.sub)} more for free shipping.</p>` : '') +
@@ -191,7 +239,7 @@
     drawer.classList.remove('open');
     drawer.setAttribute('aria-hidden', 'true');
   };
-  LB.cartOpen = () => !!(drawer && drawer.classList.contains('open'));
+  LB.cartOpen = () => !!(drawer && drawer.classList.contains('open')) || !!document.querySelector('.promo-modal.open');
   document.addEventListener('click', (e) => { if (e.target.closest && e.target.closest('.cart-btn')) LB.openCart(); });
   LB.cart.render(false);
 
